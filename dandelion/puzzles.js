@@ -9,28 +9,28 @@ const foods = tags => ({
 });
 
 const PUZZLES = [
-  { number: 12, open: "Name a food", unknown: "That’s not on our food list.", drink: "That’s a drink. Name a food.",
+  { number: 1, open: "Name a food", unknown: "That’s not on our food list.", drink: "That’s a drink. Name a food.",
     clues: [
       { text: "that’s sweet", no: "That one isn’t sweet." },
       { text: "eaten with your hands", no: "That’s not eaten by hand." },
       { text: "eaten warm", no: "That one isn’t eaten warm." },
       { text: "made with marshmallow", no: "There’s no marshmallow in that." }],
     words: once(() => foods(["sweet", "hands", "warm", "marshmallow"])) },
-  { number: 13, open: "Name an animal", unknown: "That’s not on our animal list.",
+  { number: 2, open: "Name an animal", unknown: "That’s not on our animal list.",
     clues: [
       { text: "that lays eggs", no: "That one doesn’t lay eggs." },
       { text: "has feathers", no: "That one doesn’t have feathers." },
       { text: "can’t fly", no: "That one can fly." },
       { text: "dives for fish", no: "That one doesn’t dive for fish." }],
     words: once(() => Words.sorted(ANIMALS, { never: "hot dog, corn dog, chili dog, gummy bear, teddy bear, care bear, gummy worm, stuffed animal, chocolate bunny, rubber duck, rubber ducky, computer mouse, piggy bank, chicken nugget, fried chicken, egg, card shark, loan shark, pool shark, computer bug, ford mustang" })) },
-  { number: 14, open: "Name a job", unknown: "That’s not on our job list.",
+  { number: 3, open: "Name a job", unknown: "That’s not on our job list.",
     clues: [
       { text: "that needs a uniform", no: "That one doesn’t need a uniform." },
       { text: "saves lives", no: "That job isn’t about saving lives." },
       { text: "uses a siren", no: "That job doesn’t use a siren." },
       { text: "carries a hose", no: "That job doesn’t carry a hose." }],
     words: once(() => Words.sorted(JOBS)) },
-  { number: 15, open: "Name something in a kitchen", unknown: "That’s not on our kitchen list.",
+  { number: 4, open: "Name something in a kitchen", unknown: "That’s not on our kitchen list.",
     clues: [
       { text: "that plugs in", no: "That one doesn’t plug in." },
       { text: "gets hot", no: "That one doesn’t get hot." },
@@ -38,14 +38,14 @@ const PUZZLES = [
       { text: "pops up when it’s done", no: "That one doesn’t pop up." }],
     // any food or drink could be in a kitchen too
     words: once(() => Words.sorted(KITCHEN, { more: typed => { const f = Foods.read(typed); return f && { label: f.label, fate: 0 }; } })) },
-  { number: 16, open: "Name a sport", unknown: "That’s not on our sports list.",
+  { number: 5, open: "Name a sport", unknown: "That’s not on our sports list.",
     clues: [
       { text: "that can be done alone", no: "That one needs other people." },
       { text: "happens in or on water", no: "That one isn’t in or on water." },
       { text: "is done standing up", no: "You don’t do that standing up." },
       { text: "needs waves", no: "That one doesn’t need waves." }],
     words: once(() => Words.sorted(SPORTS, { never: "couch surfing, channel surfing, crowd surfing, web surfing, internet surfing, train surfing, car surfing" })) },
-  { number: 17, open: "Name a place", unknown: "That’s not on our list of places.",
+  { number: 6, open: "Name a place", unknown: "That’s not on our list of places.",
     clues: [
       { text: "that has a roof", no: "That one doesn’t have a roof." },
       { text: "stays open all night", no: "That’s not open all night." },
@@ -56,7 +56,7 @@ const PUZZLES = [
       drop: / (a[klrz]|c[aot]|d[ce]|fl|ga|hi|i[adln]|k[sy]|la|m[adeinost]|n[cdehjmvy]|o[hkr]|pa|ri|s[cd]|t[nx]|ut|v[at]|w[aivy]|us|usa|uk)$/,
       starts: { lake: 0, mount: 0, mt: 0, camp: 0, cape: 0, gulf: 0, bay: 0, isle: 0, island: 0, planet: 0, port: 0, st: 0, saint: 0, san: 0, santa: 0, fort: 1, chateau: 1, hotel: 3, club: 2 },
       ends: { place: 1, joint: 1, agency: 1, area: 0, spot: 0 } })) },
-  { number: 18, open: "Name something you wear", unknown: "That’s not on our clothes list.",
+  { number: 7, open: "Name something you wear", unknown: "That’s not on our clothes list.",
     clues: [
       { text: "that comes in pairs", no: "That one doesn’t come in pairs." },
       { text: "goes on your feet", no: "Those don’t go on your feet." },

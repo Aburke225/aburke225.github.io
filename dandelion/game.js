@@ -44,16 +44,26 @@
   $("#howto .steps").innerHTML = steps(16) + (Save.live ? '<li class="fine">While we’re testing, the words you type are saved. Nothing about you is.</li>' : "");
 
   // ---------- fitting the screen
-  let scale = 1, tallStage = 844, size = [0, 0];
+  let scale = 1, tallStage = 844, full = [0, 0], shape = "", closing = false, checks = [];
+  /* How tall the screen is, not counting a keyboard. With one up, an iPhone says the screen is short but leaves the page as tall as it was,
+     so when the page is a lot taller than what shows, the page is right. The same goes when someone has zoomed in. */
+  function height() {
+    const page = app.clientHeight, shows = innerHeight, zoomed = Math.abs((window.visualViewport?.scale ?? 1) - 1) > 0.01;
+    return zoomed || page - shows > 150 ? page : Math.min(page, shows);
+  }
   function fit() {
-    const W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
-    const keyboard = app.classList.contains("typing") && W === size[0] && H < size[1];
-    if (!keyboard) {
+    const W = app.clientWidth, dpr = devicePixelRatio || 1;
+    let H = height();
+    // Other phones make the page itself shorter. The game keeps its size then too, and gets its full height back the moment the keyboard starts to close.
+    const squeezed = W === full[0] && H < full[1] && (closing || app.classList.contains("typing"));
+    if (squeezed && closing) H = full[1];
+    if (!squeezed) {
       let s = Math.min(W / 390, H / 720);
       if (s > 1) { s = Math.max(1, Math.min(W / 390, H / 800, 1.7)); s = Math.floor(3 * s * dpr) / dpr / 3; }
       scale = Math.max(0.5, s);
-      size = [W, H];
+      full = [W, H];
     }
+    if (shape === (shape = [W, H, scale, dpr].join())) return;
     tallStage = H / scale;
     const x = (W - 390 * scale) / 2;
     for (const el of [stage, over]) { el.style.transform = `translate(${x}px, 0) scale(${scale})`; el.style.height = tallStage + "px"; }
@@ -277,7 +287,7 @@
     }).join("");
     $("#tally").textContent = `Your score: ${total()} out of 100`;
     if (Save.live) {
-      const left = PUZZLES.length - Save.played().length;
+      const left = PUZZLES.filter(p => !Save.played().includes(p.number)).length;
       $("#next > span").textContent = left ? `${left} more to try` : `That’s all ${PUZZLES.length}. Thank you!`;
       $("#again").textContent = left ? "NEXT PUZZLE" : "PLAY AGAIN";
     }
@@ -380,9 +390,14 @@
   $("#share").onclick = openShare;
   $("#again").onclick = () => { Sound.play("tap"); choose(nextPuzzle()); opening(); $("#wish").focus({ preventScroll: true }); };
   addEventListener("keydown", e => { if (e.key === "Escape") { if (!over.hidden) closeShare(); else if (!sheet.hidden) openMenu(false); } });
-  input.addEventListener("focus", () => { if (touch.matches) app.classList.add("typing"); });
-  input.addEventListener("blur", () => { app.classList.remove("typing"); scrollTo(0, 0); fit(); });
+  input.addEventListener("focus", () => { checks.forEach(clearTimeout); closing = false; if (touch.matches) app.classList.add("typing"); });
+  /* A keyboard takes a moment to close, and iPhones don't say when it has, so look again until it's surely gone. */
+  input.addEventListener("blur", () => {
+    checks.forEach(clearTimeout); closing = touch.matches; app.classList.remove("typing"); scrollTo(0, 0); fit();
+    checks = [250, 600, 1200].map(ms => setTimeout(() => { closing &&= ms < 1200; scrollTo(0, 0); fit(); }, ms));
+  });
   addEventListener("resize", fit);
+  window.visualViewport?.addEventListener("resize", fit);
   // the wind belongs on the title too, so try right away, and if the browser says no, on the first tap or key anywhere
   if (Sound.on) Sound.wake();
   for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) addEventListener(e, () => Sound.wake(), { passive: true, capture: true });

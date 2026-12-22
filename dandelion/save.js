@@ -8,7 +8,7 @@ const Save = (() => {
   if (live && location.search === "?mine") set("dandelion-mine", 1);     // Andrew's own phone and computer: he knows the answers, so his words aren't saved
   const on = live && !get("dandelion-mine");
 
-  const played = () => (get("dandelion-played") ?? "").split(",").filter(Boolean).map(Number);
+  const played = () => (get("dandelion-days") ?? "").split(",").filter(Boolean).map(Number);
   let game = null;
   /* The id is random and new for every game, so two games by the same person can't be matched. */
   function begin(puzzle) {
@@ -25,7 +25,7 @@ const Save = (() => {
   function gust() {
     if (!game) return;
     game.gusts++;
-    if (!played().includes(game.puzzle)) set("dandelion-played", [...played(), game.puzzle].join());
+    if (!played().includes(game.puzzle)) set("dandelion-days", [...played(), game.puzzle].join());
     send();
   }
 
