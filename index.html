@@ -237,10 +237,11 @@
     }
     /* hover outlines: every card's edge takes its own colour. Prompt Yourself's
        bright teal reads strongly at 1px, and so does Deja Vu's violet;
-       Majoris, Loupe, Burke Bot and Dandelion's colours sit close to
-       their card or the page, so those four add a matching half-pixel ring
-       outside the border (box-shadow), which reads as strongly (a full extra
-       pixel read heavier than the teal) */
+       Majoris, Loupe and Burke Bot's colours sit close to their card or the
+       page, so those three add a matching half-pixel ring outside the border
+       (box-shadow), which reads as strongly (a full extra pixel read heavier
+       than the teal). Dandelion's card is so bright that a line on its edge
+       blends in, so its sky blue sits wholly outside, 2px wide */
     .project.py:hover,
     .project.py.in-view { border-color: #35c4a4; }
     .project.dv:hover,
@@ -539,9 +540,11 @@
       overflow: hidden;
       isolation: isolate;
       image-rendering: pixelated;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: box-shadow 0.15s ease;
       --dn-wind: paused;
+      --dn-line: #4FBDFF;
     }
+    [data-theme="light"] .project.dn { --dn-line: #1E8FE3; } /* deeper, to show on the light page */
     .project.dn h3 { margin: 0; font-size: 0; line-height: 0; }
     .dn-wm { position: relative; display: block; width: 250px; height: 108px; }
     .dn-wm > * { position: absolute; display: block; }
@@ -562,7 +565,7 @@
        spreads them out from the first frame. Only transform animates, on HTML
        boxes */
     .project.dn:hover,
-    .project.dn.in-view { border-color: #F26B1D; box-shadow: 0 0 0 0.5px #F26B1D; --dn-wind: running; }
+    .project.dn.in-view { box-shadow: 0 0 0 2px var(--dn-line); --dn-wind: running; }
     .dn-air { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
     .dn-air i { position: absolute; left: 0; top: var(--y); width: 100%;
       animation: dndrift var(--t) linear var(--d) infinite var(--dn-wind); }
