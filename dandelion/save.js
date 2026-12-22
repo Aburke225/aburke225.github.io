@@ -6,6 +6,7 @@ const Save = (() => {
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const live = location.hostname === "aburke225.github.io";              // the version friends play
   if (live && location.search === "?mine") set("dandelion-mine", 1);     // Andrew's own phone and computer: he knows the answers, so his words aren't saved
+  if (live && location.search === "?mine=off") set("dandelion-mine", "");  // and back to being saved like anyone else's
   const on = live && !get("dandelion-mine");
 
   const played = () => (get("dandelion-days") ?? "").split(",").filter(Boolean).map(Number);
