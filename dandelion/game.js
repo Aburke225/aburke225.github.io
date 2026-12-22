@@ -73,14 +73,15 @@
     const [short, long] = [screen.width, screen.height].sort((a, b) => a - b), upright = W <= short + 1;
     const rest = apple && top === self ? Math.max(0, (upright ? long : short) - H - foot) : 0, drop = floats && upright && rest > 100 ? BAR : 0;
     if (shape === (shape = [W, H, scale, dpr, foot, rest].join())) return;
-    app.style.height = H + foot + rest + "px"; root.classList.toggle("deep", rest > 0);
+    const below = foot + (rest && rest + Math.round(long / 2));   // and enough to go on behind the keyboard, when the page moves up for it
+    app.style.height = H + below + "px"; root.classList.toggle("deep", rest > 0);
     tallStage = (H + drop) / scale;
     const x = (W - 390 * scale) / 2;
     for (const el of [stage, over]) { el.style.transform = `translate(${x}px, 0) scale(${scale})`; el.style.height = tallStage + "px"; }
     // on a short screen the title's stem is shorter, so the flying n stays clear of the buttons
     const shorten = Math.ceil(Math.max(0, 766 - H / scale) / 3);
     $("#logo").style.transform = `translateY(${shorten * 3}px)`;
-    Meadow.resize({ u: 3 * scale, stageLeft: x, width: W, height: H + drop, below: foot + rest, shorten });
+    Meadow.resize({ u: 3 * scale, stageLeft: x, width: W, height: H + drop, below, shorten });
     if (game.screen === "score") Meadow.raise(lift(), null);
   }
   /* On the score screen the hills rise to make room for the words, as far as the cloud above allows. */
@@ -404,20 +405,56 @@
   // ---------- taps and keys
   $("#wish").onclick = wish;
   $("#howto").addEventListener("toggle", () => { if (game.screen === "title") { Sound.wake(); Sound.play("tap"); } });
-  $("#plant").onsubmit = e => { e.preventDefault(); Sound.wake(); plant(input.value); };
+  const form = $("#plant"), planter = $("#plant button"), enter = () => { Sound.wake(); plant(input.value); };
+  form.onsubmit = e => { e.preventDefault(); enter(); };
+  planter.onmousedown = e => e.preventDefault();         // tapping Plant leaves the keyboard up, so the word can still be fixed if it isn't on the list
   blow.onclick = () => (game.mode === "done" ? finish() : gust());
   $("#share").onclick = openShare;
   $("#again").onclick = () => { Sound.play("tap"); choose(nextPuzzle()); opening(); $("#wish").focus({ preventScroll: true }); };
   addEventListener("keydown", e => { if (e.key === "Escape") { if (!over.hidden) closeShare(); else if (!sheet.hidden) openMenu(false); } });
-  input.addEventListener("focus", () => { checks.forEach(clearTimeout); closing = false; if (touch.matches) app.classList.add("typing"); });
-  /* A keyboard takes a moment to close, and iPhones don't say when it has, so look again until it's surely gone. */
+  /* An iPhone's keyboard covers the page instead of pushing it up, and Safari would slide the page until the text box is in the middle of what's left.
+     So the game puts the cursor in the box itself, which Safari leaves alone, and moves the page only as far as the box needs to sit just above the keyboard.
+     The ground goes on behind the keyboard's own bars. */
+  const deep = () => root.classList.contains("deep");
+  let sliding = 0, covers = 303;                         // covers: how much of the page the keyboard takes. An iPhone's, until the real one can be measured
+  function slide(to) {
+    cancelAnimationFrame(sliding); sliding = 0;
+    const from = scrollY, t0 = performance.now(), takes = still.matches ? 1 : 240;
+    if (Math.abs(to - from) < 1) return;
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / takes);
+      scrollTo(0, Math.round(from + (to - from) * (1 - (1 - k) ** 3)));
+      sliding = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    sliding = requestAnimationFrame(step);
+  }
+  function clearKeyboard(sure) {
+    const page = root.clientHeight, taken = page - Math.min(innerHeight, window.visualViewport?.height ?? page);
+    if ((taken > 120 || sure) && !zoomed()) covers = taken;
+    slide(Math.max(0, Math.round(form.getBoundingClientRect().bottom + scrollY + 18 - (page - covers))));
+  }
+  input.addEventListener("touchend", e => { if (deep() && document.activeElement !== input) { e.preventDefault(); input.focus({ preventScroll: true }); } });
+  planter.addEventListener("touchend", e => {            // right away: waiting for the click means the keyboard closes first, and Plant has moved by the time it lands
+    if (!deep()) return;
+    const { clientX: x, clientY: y } = e.changedTouches[0];
+    e.preventDefault();
+    if (planter.contains(document.elementFromPoint(x, y))) enter();
+  });
+  input.addEventListener("focus", () => {
+    checks.forEach(clearTimeout); closing = false;
+    if (!touch.matches) return;
+    app.classList.add("typing");
+    if (deep()) { clearKeyboard(); checks = [setTimeout(clearKeyboard, 350), setTimeout(clearKeyboard, 900, true)]; }
+  });
+  /* A keyboard takes a moment to close, and iPhones don't say when it has, so look again until it's surely gone.
+     Nothing moves at once, so a tap that closes the keyboard still lands on what it was aimed at. */
   input.addEventListener("blur", () => {
-    checks.forEach(clearTimeout); closing = touch.matches; app.classList.remove("typing"); scrollTo(0, 0); fit();
-    checks = [250, 600, 1200].map(ms => setTimeout(() => { closing &&= ms < 1200; scrollTo(0, 0); fit(); }, ms));
+    checks.forEach(clearTimeout); closing = touch.matches; app.classList.remove("typing");
+    checks = [setTimeout(() => { deep() ? slide(0) : scrollTo(0, 0); fit(); }), ...[400, 800, 1300].map(ms => setTimeout(() => { closing &&= ms < 1300; scrollTo(0, 0); fit(); }, ms))];
   });
   addEventListener("resize", fit);
-  window.visualViewport?.addEventListener("resize", fit);
-  addEventListener("scroll", () => { if (document.activeElement !== input && (scrollX || scrollY) && !zoomed()) scrollTo(0, 0); });   // nothing here scrolls, whatever a keyboard may have nudged
+  window.visualViewport?.addEventListener("resize", () => { fit(); if (deep() && document.activeElement === input) clearKeyboard(); });
+  addEventListener("scroll", () => { if (!sliding && document.activeElement !== input && (scrollX || scrollY) && !zoomed()) scrollTo(0, 0); });   // nothing here scrolls, whatever a keyboard may have nudged
   // the wind belongs on the title too, so try right away, and if the browser says no, on the first tap or key anywhere
   if (Sound.on) Sound.wake();
   for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) addEventListener(e, () => Sound.wake(), { passive: true, capture: true });
