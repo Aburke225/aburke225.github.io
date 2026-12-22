@@ -1,8 +1,8 @@
 "use strict";
-/* While friends are testing: keeps the words typed in each game, and nothing about who typed them.
+/* While friends are testing: keeps the words typed in each game and its score, and nothing about who typed them.
    Only the public page saves. The whole game so far goes out each time, so a message that gets lost is made up for by the next one. */
 const Save = (() => {
-  const TO = "https://dandelion-words.andrewburke225.workers.dev/game";
+  const AT = "https://dandelion-words.andrewburke225.workers.dev", TO = AT + "/game";
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const live = location.hostname === "aburke225.github.io";              // the version friends play
   if (live && location.search === "?mine") set("dandelion-mine", 1);     // Andrew's own phone and computer: he knows the answers, so his words aren't saved
@@ -47,5 +47,13 @@ const Save = (() => {
   }
   addEventListener("pagehide", () => { if (on) for (const body of waiting.values()) navigator.sendBeacon?.(TO, body); });
 
-  return { live, on, played, begin, typed, gust };
+  /* How many other people finished this puzzle on their first try, and how many of them did better or just as well.
+     Null when there's no telling, such as without a connection. Away from the public page there's no one else to count. */
+  function others(score) {
+    if (!live) return Promise.resolve({ players: 0, better: 0, same: 0 });
+    const ask = fetch(`${AT}/rank?puzzle=${game.puzzle}&score=${score}&id=${game.id}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    return Promise.race([ask, new Promise(done => setTimeout(done, 4000, null))]);
+  }
+
+  return { live, on, played, begin, typed, gust, others };
 })();

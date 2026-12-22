@@ -41,7 +41,7 @@
   const STEPS = [["sprout", "Plant a word that fits the prompt.", "#FFF"], ["blown", "Hit Blow. Each season makes the prompt more specific.", "#FFD23F", "#2B2118"],
     ["held", "If your word still fits, your seed holds on and you score.", "#FFF"], ["blown", "If not, it blows away and you plant a new word that fits.", "#E8452C"]];
   const steps = size => STEPS.map(([k, text, bg, c]) => `<li><span style="background:${bg}">${icon(k, size, c)}</span><span>${text}</span></li>`).join("");
-  $("#howto .steps").innerHTML = steps(16) + (Save.live ? '<li class="fine">While we’re testing, the words you type are saved. Nothing about you is.</li>' : "");
+  $("#howto .steps").innerHTML = steps(16) + (Save.live ? '<li class="fine">While we’re testing, your words and score are saved. Nothing about you is.</li>' : "");
 
   // ---------- fitting the screen
   const root = document.documentElement;
@@ -287,7 +287,20 @@
       Meadow.settle(); tiles(); prompt(round + 1);
       Sound.play("clue");
       hand(end ? "done" : holds ? "ready" : "plant");
+      if (end) standing();                                 // asked for early, so it's there when the score is
     });
+  }
+
+  /* "Top 12% of players": where a score lands among everyone who has finished this puzzle on their first try. Ties count half.
+     Until 20 people have, practice players fill the empty places, so the first ones have someone to be compared with. */
+  function top(score, made, real) {
+    const fill = Math.max(0, 1 - real.players / made.length), those = test => fill * made.filter(p => test(p[1])).length;
+    const ahead = real.better + those(s => s > score), level = real.same + those(s => s === score), all = real.players + fill * made.length;
+    return Math.min(99, Math.max(1, Math.round(100 * (ahead + (level + 1) / 2) / (all + 1))));
+  }
+  function standing() {
+    const score = total(), made = PRACTICE[PUZZLE.number];
+    return (game.standing ??= Save.others(score).then(real => real && top(score, made, real)));
   }
 
   function finish() {
@@ -300,7 +313,13 @@
   function results() {
     go("score"); tiles(); name();
     $("#air").style.bottom = 144 + lift() + "px";
-    $("#cloud .number").innerHTML = number(2);
+    const now = game, place = $("#cloud .place");
+    place.className = "place"; place.textContent = "";
+    standing().then(top => {
+      if (game !== now) return;
+      if (top) place.textContent = `Top ${top}% of players`; else place.innerHTML = number(2);   // the day's number, when there's no telling
+      place.classList.add(top ? "known" : "day");
+    });
     $("#cloud .points").innerHTML = `${total()}<span>/100</span>`;
     $("#words").innerHTML = game.words.map(w => {
       const won = w.held.reduce((s, i) => s + POINTS[i], 0), seasons = w.held.map(i => SEASONS[i]);
@@ -376,7 +395,8 @@
       ["Who decides if my word fits?", "Each prompt comes with its own word list. If it’s a close call, your seed holds on."],
       ["What if my word isn’t on the list?", "It costs you nothing. Just try another one."],
       ["Is there a timer?", "No. Take as long as you like."],
-      ...(Save.live ? [["What gets saved?", "While we’re testing, the words you type, so the word lists get better. Nothing about you is saved."]] : []),
+      ["What does “Top 10% of players” mean?", "It’s how your score compares with everyone else’s first try at the same dandelion. Until 20 people have finished it, practice players we made up fill in."],
+      ...(Save.live ? [["What gets saved?", "While we’re testing, the words you type, so the word lists get better, and your score, so others can see how they compare. Nothing about you is saved."]] : []),
     ].map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join("")}</div>`,
     puzzles: () => `<h2>${back}PUZZLES</h2><ul class="items week">${PUZZLES.map(p => `<li><button type="button" data-puzzle="${p.number}"${p === PUZZLE ? ' aria-current="true"' : ""}><span>${p.number}</span>${p.open}${ART.svg.arrow}</button></li>`).join("")}</ul>`,
     skins: () => `<h2>${back}SKINS</h2><ul class="skins"><li class="on"><img src="skin-meadow.png" alt=""><div>Meadow<small>IN USE</small></div></li>

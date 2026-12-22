@@ -119,7 +119,9 @@ header > div { display: flex; gap: 10px; pointer-events: auto; }
 /* ---------- score */
 #cloud { position: absolute; top: 132px; left: 15px; width: 360px; height: 162px; padding-top: 36px; text-align: center; color: var(--plum); font-family: var(--arcade); line-height: 1; }
 #cloud > svg { position: absolute; left: 0; top: 0; }
-#cloud .number { position: relative; margin-bottom: 17px; font-size: 16px; }
+#cloud .place { position: relative; height: 20px; margin-bottom: 17px; font-size: 11px; line-height: 20px; opacity: 0; }
+#cloud .place.known, #cloud .place.day { opacity: 1; transition: opacity .3s; }
+#cloud .place.day { font-size: 16px; line-height: 1; }
 #cloud .points { position: relative; font-size: 64px; text-shadow: 4px 4px 0 #D3C6F0; }
 #cloud .points span { font-size: 24px; }
 #below { position: absolute; left: 16px; right: 16px; bottom: 14px; }

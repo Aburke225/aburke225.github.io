@@ -53,6 +53,7 @@ function draw() {
   rank("#laters", count(played.flatMap(g => g.planted.slice(1))), fateTag, "None yet.");
   const typed = got => count(mine.flatMap(g => g.words.filter(w => w[2] === got)));
   rank("#unknown", typed("unknown"), r => { const now = P.words().read(r.word); return make("span", now ? "on the list now" : r.more ? `it asked: ${r.more}?` : "no suggestion", "plain"); }, "None. Every word was on the list.");
+  rank("#made", PRACTICE[P.number].map(([word, score]) => ({ word, times: 1, score })), r => make("span", String(r.score), "plain"), "");
   rank("#misfit", typed("misfit"), r => make("span", `fails “${P.clues[r.more].text.replace(/^that(’s)? /, "")}”`, "plain"), "None yet.");
 }
 function show() {
@@ -74,7 +75,7 @@ async function load() {
   const first = games.filter(g => !g.again), words = games.reduce((n, g) => n + g.words.length, 0);
   $("#sum").textContent = games.length ? `${many(first.length, "game")} so far, and ${many(words, "word")} typed. Refresh for the latest.` : "No one has played yet. Send the game to a friend, then refresh.";
   P = PUZZLES.map(p => [games.filter(g => g.puzzle === p.number).length, p]).sort((a, b) => b[0] - a[0])[0][1];      // open on the busiest puzzle
-  if (games.length) show();
+  show();
 }
 load();
 }
