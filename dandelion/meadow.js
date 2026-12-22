@@ -13,7 +13,7 @@ const Meadow = (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
   let t = 0;                                             // seconds, set by frame()
-  const view = { u: 3, left: 0, cw: 132, ch: 283 };
+  const view = { u: 3, left: 0, cw: 132, ch: 283, all: 283 };   // ch: the rows of the picture. all: those, and the extra ground under them
   const cam = { x: 0, b: TITLE_B };
   const mod = (a, n) => ((a % n) + n) % n;
   const ease = (v, a, b) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -63,6 +63,18 @@ const Meadow = (() => {
     dressing[s] = make(WIDE, 281, g => shape(g, ART.dressing[s]));
     sign[s] = make(WIDE, 281, g => shape(g, ART.sign[s]));
   }
+  /* More ground, for screens that go on below the picture, like an iPhone's behind Safari's bottom bar. It carries on the way
+     the picture does: the same flowers the other way round, a few more leaves in fall, and the snow's little marks in winter. */
+  const under = {};
+  const BITS = { fall: [[9, 9], [31, 21], [48, 6], [66, 26], [83, 12], [104, 19], [121, 8]], winter: [[14, 12], [43, 23], [71, 8], [98, 20], [118, 11]] };
+  for (const s of SEASONS) under[s] = make(WIDE, 60, g => {
+    if (BITS[s]) return BITS[s].forEach(([x, y], n) => {
+      const [, , px, , , color] = ART.drift.fall[n % ART.drift.fall.length];
+      g.fillStyle = s === "fall" ? color : "#BFCDEB";
+      for (const [qx, qy] of s === "fall" ? px : [[0, 0], [2, 0], [1, 1]]) g.fillRect(x + qx, y + qy, 1, 1);
+    });
+    g.translate(WIDE, 0); g.scale(-1, 1); g.drawImage(dressing[s], 0, -216);
+  });
   const sun = make(WIDE, TALL, g => shape(g, ART.sun));
   const streaks = make(60, 281, g => shape(g, [["#FFFFFF", 1, ART.front[0][2]]]));
 
@@ -257,9 +269,9 @@ const Meadow = (() => {
     return { x: -20 + (view.cw + 44) * f, step };
   }
   function clipTo(e) {
-    const rows = 21, h = Math.ceil(view.ch / rows);
+    const h = Math.ceil(view.ch / 21);
     ctx.beginPath();
-    for (let q = 0; q < rows; q++) { const x = Math.round((e.x + ART.jag[(q + e.step) % 22] / 3) / 2) * 2; if (x > 0) ctx.rect(0, q * h, x, h); }
+    for (let q = 0; q * h < view.all; q++) { const x = Math.round((e.x + ART.jag[(q + e.step) % 22] / 3) / 2) * 2; if (x > 0) ctx.rect(0, q * h, x, h); }
     ctx.clip();
   }
 
@@ -268,7 +280,7 @@ const Meadow = (() => {
   function drawLand(s, camX, top) {
     const { cw, ch, left } = view;
     ctx.fillStyle = ART.sky[s]; ctx.fillRect(0, 0, cw, ch);
-    ctx.fillStyle = ART.ground[s]; ctx.fillRect(0, top + TALL - 1, cw, ch);
+    ctx.fillStyle = ART.ground[s]; ctx.fillRect(0, top + TALL - 1, cw, view.all);
     for (let k = Math.floor((camX - left) / WIDE); k <= Math.floor((camX - left + cw) / WIDE); k++) {
       const x = left + WIDE * k - camX, odd = mod(k, 2), titleHere = k === 0 && (onTitle || ride);
       ctx.drawImage(land[s][odd], x, top);
@@ -277,6 +289,7 @@ const Meadow = (() => {
       else if (strewn[s]) ctx.drawImage(strewn[s][odd], x, top);
       if (k !== HOME || onTitle) ctx.drawImage(dressing[s], x, top - TITLE_TOP);
       if (titleHere) ctx.drawImage(sign[s], x, top - TITLE_TOP);
+      if (view.all > ch) ctx.drawImage(under[s], x, top - TITLE_TOP + 281);
     }
     if (!onTitle && !ride) drawFar(s, left - camX + WIDE * HOME, top);
   }
@@ -313,7 +326,7 @@ const Meadow = (() => {
     }
     ctx.globalAlpha = 1;
   }
-  const drawStreaks = (x, y = 0, opacity = 0.85) => { ctx.globalAlpha = opacity; for (let q = y - 281; q < view.ch; q += 281) if (q + 281 > 0) ctx.drawImage(streaks, Math.round(x), Math.round(q)); ctx.globalAlpha = 1; };
+  const drawStreaks = (x, y = 0, opacity = 0.85) => { ctx.globalAlpha = opacity; for (let q = y - 281; q < view.all; q += 281) if (q + 281 > 0) ctx.drawImage(streaks, Math.round(x), Math.round(q)); ctx.globalAlpha = 1; };
 
   function stemAt(x, top, b) {
     for (let y = 46 + drop(b); y < 80; y++) { const dx = Math.round(b * ((80 - y) / 34) ** 2); for (const [sx, c] of STEM) { ctx.fillStyle = c; ctx.fillRect(x + sx + dx, top + y, 1, 1); } }
@@ -343,9 +356,10 @@ const Meadow = (() => {
   const DRIFT = [[0, -14, 10], [0.3, 32, 2], [0.55, 70, 8], [1, 146, -10]];
   function drawDrifters(top) {                           // a few seeds always crossing the title's sky
     if (still.matches) return;
+    const low = Math.max(0, 282 - view.ch);              // on a short screen they keep below its top edge, which would slice them
     for (const [y, long, delay] of [[24, 15, 2], [40, 19, 11], [10, 22, 17]]) {
       const p = mod(t + delay, long) / long, i = DRIFT.findIndex(q => q[0] > p) - 1, [a, b] = [DRIFT[i], DRIFT[i + 1]], k = (p - a[0]) / (b[0] - a[0]);
-      ctx.drawImage(wisp(1), view.left + Math.round(a[1] + (b[1] - a[1]) * k), top - TITLE_TOP + y + Math.round(a[2] + (b[2] - a[2]) * k));
+      ctx.drawImage(wisp(1), view.left + Math.round(a[1] + (b[1] - a[1]) * k), top - TITLE_TOP + low + y + Math.round(a[2] + (b[2] - a[2]) * k));
     }
   }
 
@@ -385,6 +399,14 @@ const Meadow = (() => {
     if (k >= 1) { const { done } = lifting; lifting = null; done?.(); }
   }
 
+  /* The color of the very top of the sky, for the part of the screen only the browser can paint. It turns as the next season blows past the middle. */
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  function sky() {
+    let c = rgb(ART.sky[layers[0].s]);
+    for (const L of layers.slice(1)) { const e = edge(L), k = e ? ease(e.x / view.cw, 0.25, 0.75) : 1, to = rgb(ART.sky[L.s]); c = c.map((v, i) => v + (to[i] - v) * k); }
+    return c.map(Math.round);
+  }
+
   let last = 0;
   function frame(now) {
     const dt = now - last;
@@ -420,12 +442,13 @@ const Meadow = (() => {
     drawFlock();
   }
 
-  function resize({ u, stageLeft, width, height, shorten }) {
+  /* height: where the picture's bottom edge goes. below: how much more ground there is under it. */
+  function resize({ u, stageLeft, width, height, shorten, below = 0 }) {
     dip = shorten;
-    const left = Math.ceil(stageLeft / u) + 1;
-    Object.assign(view, { u, left, cw: left + Math.ceil((width - stageLeft) / u) + 2, ch: Math.ceil(height / u) + 2 });
-    canvas.width = view.cw; canvas.height = view.ch;
-    Object.assign(canvas.style, { width: view.cw * u + "px", height: view.ch * u + "px", left: stageLeft - left * u + "px", top: height - (view.ch - 1) * u + "px" });
+    const left = Math.ceil(stageLeft / u) + 1, ch = Math.ceil(height / u) + 2;
+    Object.assign(view, { u, left, cw: left + Math.ceil((width - stageLeft) / u) + 2, ch, all: ch + Math.ceil(below / u) });
+    canvas.width = view.cw; canvas.height = view.all;
+    Object.assign(canvas.style, { width: view.cw * u + "px", height: view.all * u + "px", left: stageLeft - left * u + "px", top: height - (ch - 1) * u + "px" });
   }
 
   /* The picture on the share card: the flower as it stands, in the spring sun. */
@@ -441,6 +464,7 @@ const Meadow = (() => {
     number(n) { for (const s in sign) numberOn(sign[s].getContext("2d"), n); },
     frame, resize, reset, spot, plant, blow, settle, sweep, stand, startRide, raise, photo,
     get season() { return season(); },
+    get sky() { return sky(); },
     get sweeping() { return layers.length > 1; },
     /* How far the title's words have ridden, in stage pixels. */
     get travel() { return [-cam.x * 3, (TITLE_B - cam.b) * 3]; },

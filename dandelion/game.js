@@ -44,16 +44,22 @@
   $("#howto .steps").innerHTML = steps(16) + (Save.live ? '<li class="fine">While we’re testing, the words you type are saved. Nothing about you is.</li>' : "");
 
   // ---------- fitting the screen
+  const root = document.documentElement;
   let scale = 1, tallStage = 844, full = [0, 0], shape = "", closing = false, checks = [];
+  /* iPhones and iPads show the page behind the browser's bars. Safari's address bar on iPhones, since version 26, floats: it starts 16 points below
+     what the page is told is its end. There the picture reaches down to that bar, and everything but the two buttons at the top moves down with it. */
+  const agent = navigator.userAgent, apple = /iP(hone|od|ad)/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
+  const floats = /iP(hone|od)/.test(agent) && +(agent.match(/Version\/(\d+)/)?.[1] ?? 0) >= 26 && !navigator.standalone, BAR = 16;
   /* How tall the screen is, not counting a keyboard. With one up, an iPhone says the screen is short but leaves the page as tall as it was,
      so when the page is a lot taller than what shows, the page is right. The same goes when someone has zoomed in. */
+  const zoomed = () => Math.abs((window.visualViewport?.scale ?? 1) - 1) > 0.01;
   function height() {
-    const page = app.clientHeight, shows = innerHeight, zoomed = Math.abs((window.visualViewport?.scale ?? 1) - 1) > 0.01;
-    return zoomed || page - shows > 150 ? page : Math.min(page, shows);
+    const page = root.clientHeight, shows = innerHeight;
+    return zoomed() || page - shows > 150 ? page : Math.min(page, shows);
   }
   function fit() {
-    const W = app.clientWidth, dpr = devicePixelRatio || 1;
-    let H = height();
+    const W = root.clientWidth, dpr = devicePixelRatio || 1, foot = parseFloat(getComputedStyle(app).paddingBottom) || 0;   // foot: a phone's own strip along the bottom
+    let H = height() - foot;
     // Other phones make the page itself shorter. The game keeps its size then too, and gets its full height back the moment the keyboard starts to close.
     const squeezed = W === full[0] && H < full[1] && (closing || app.classList.contains("typing"));
     if (squeezed && closing) H = full[1];
@@ -63,18 +69,32 @@
       scale = Math.max(0.5, s);
       full = [W, H];
     }
-    if (shape === (shape = [W, H, scale, dpr].join())) return;
-    tallStage = H / scale;
+    // the rest of an iPhone's screen, which the page isn't told about but shows through to: the ground goes on there
+    const [short, long] = [screen.width, screen.height].sort((a, b) => a - b), upright = W <= short + 1;
+    const rest = apple && top === self ? Math.max(0, (upright ? long : short) - H - foot) : 0, drop = floats && upright && rest > 100 ? BAR : 0;
+    if (shape === (shape = [W, H, scale, dpr, foot, rest].join())) return;
+    app.style.height = H + foot + rest + "px"; root.classList.toggle("deep", rest > 0);
+    tallStage = (H + drop) / scale;
     const x = (W - 390 * scale) / 2;
     for (const el of [stage, over]) { el.style.transform = `translate(${x}px, 0) scale(${scale})`; el.style.height = tallStage + "px"; }
     // on a short screen the title's stem is shorter, so the flying n stays clear of the buttons
-    const shorten = Math.ceil(Math.max(0, 766 - tallStage) / 3);
+    const shorten = Math.ceil(Math.max(0, 766 - H / scale) / 3);
     $("#logo").style.transform = `translateY(${shorten * 3}px)`;
-    Meadow.resize({ u: 3 * scale, stageLeft: x, width: W, height: H, shorten });
+    Meadow.resize({ u: 3 * scale, stageLeft: x, width: W, height: H + drop, below: foot + rest, shorten });
     if (game.screen === "score") Meadow.raise(lift(), null);
   }
   /* On the score screen the hills rise to make room for the words, as far as the cloud above allows. */
   const lift = () => Math.max(0, Math.min(80, tallStage - 764));
+
+  /* Behind an iPhone's clock, and anywhere else the page can't reach, the browser fills the screen with one color. It's kept the color of the sky,
+     turning with the seasons, and dimmed like the rest while the share card is up. */
+  const dimmer = $("#dim"), theme = $("meta[name=theme-color]");
+  let edges = "";
+  function paintEdges() {
+    const dim = dimmer.hidden ? 0 : 0.55, color = `rgb(${Meadow.sky.map((v, i) => Math.round(v + ([43, 33, 24][i] - v) * dim)).join(", ")})`;
+    if (color === edges) return;
+    edges = color; root.style.setProperty("--sky", color); if (theme) theme.content = color;
+  }
 
   // ---------- prompt, tiles, message
   const PROMPT = $("#prompt h2");
@@ -321,7 +341,7 @@
     const text = shareText();
     try { await navigator.clipboard.writeText(text); return true; } catch {}
     const box = document.createElement("textarea");       // older browsers
-    box.value = text; box.style.cssText = "position:fixed;opacity:0"; over.append(box); box.select();
+    box.value = text; box.style.cssText = "position:absolute;top:0;opacity:0"; over.append(box); box.select();   // never "fixed": one fixed thing on the page and Safari paints a flat strip behind its bars
     let ok = false;
     try { ok = document.execCommand("copy"); } catch {}
     box.remove();
@@ -346,8 +366,7 @@
   const back = `<button type="button" class="back" data-page="menu" aria-label="Back to menu">${ART.svg.back}</button>`;
   const lock = `${ART.svg.lock}LOCKED`;
   const PAGES = {
-    menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]])].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${ART.svg.arrow}</button></li>`).join("")}
-      <li><button type="button" id="sounds" aria-pressed="${Sound.on}">Sounds<span class="toggle${Sound.on ? "" : " off"}">${Sound.on ? "ON" : "OFF"}</span></button></li></ul>
+    menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]])].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${ART.svg.arrow}</button></li>`).join("")}</ul>
       ${window.claude ? '<div class="host"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>' : ""}`,
     how: () => `<h2>${back}HOW TO PLAY</h2><ul class="steps">${steps(24)}</ul><p class="note">Holding on is worth more each season. A perfect game is 100.</p>
       <ul class="worth">${SEASONS.map((s, i) => `<li>${seasonIcon(s, 18)}<span>${title(s)}</span><b>+${POINTS[i]}</b></li>`).join("")}</ul>`,
@@ -376,11 +395,11 @@
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.puzzle) { Sound.play("tap"); choose(PUZZLES.find(p => p.number === +b.dataset.puzzle)); openMenu(false); opening(); }
-    else if (b.id === "sounds") { setSound(!Sound.on); page("menu"); $("#sounds").focus(); } else { Sound.play("tap"); page(b.dataset.page); sheet.querySelector("button")?.focus({ preventScroll: true }); }
+    else { Sound.play("tap"); page(b.dataset.page); sheet.querySelector("button")?.focus({ preventScroll: true }); }
   };
   function setSound(on) { Sound.set(on); $("#sound").checked = on; if (on) Sound.play("tap"); }
   $("#sound").checked = Sound.on;
-  $("#sound").onchange = e => { setSound(e.target.checked); if (!sheet.hidden && $("#sounds")) page("menu"); };
+  $("#sound").onchange = e => setSound(e.target.checked);
 
   // ---------- taps and keys
   $("#wish").onclick = wish;
@@ -398,6 +417,7 @@
   });
   addEventListener("resize", fit);
   window.visualViewport?.addEventListener("resize", fit);
+  addEventListener("scroll", () => { if (document.activeElement !== input && (scrollX || scrollY) && !zoomed()) scrollTo(0, 0); });   // nothing here scrolls, whatever a keyboard may have nudged
   // the wind belongs on the title too, so try right away, and if the browser says no, on the first tap or key anywhere
   if (Sound.on) Sound.wake();
   for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) addEventListener(e, () => Sound.wake(), { passive: true, capture: true });
@@ -413,7 +433,7 @@
     before = ms; clock += dt;
     for (let due; (due = later.filter(j => j.when <= clock).sort((a, b) => a.when - b.when)[0]); ) { later.splice(later.indexOf(due), 1); due.job(); }
     if (game.screen === "title" && clock > nextSeason && !still.matches) { nextSeason += 8; Meadow.sweep(SEASONS[(SEASONS.indexOf(Meadow.season) + 1) % 4], "title"); if (Sound.running) Sound.play("turn"); }
-    Meadow.frame(clock);
+    Meadow.frame(clock); paintEdges();
     if (game.screen === "ride") { const [x, y] = Meadow.travel; $("#title").style.transform = `translate3d(${x}px, ${y}px, 0)`; }
     if (Meadow.landed !== landed) { landed = Meadow.landed; name(); }
     const gone = Meadow.lost, [x, y] = gone || Meadow.sway;
