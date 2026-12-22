@@ -236,9 +236,9 @@
       inset: 0;
     }
     /* hover outlines: every card's edge takes its own colour. Prompt Yourself's
-       bright teal reads strongly at 1px, and so do Deja Vu's violet and
-       Dandelion's orange; Majoris, Loupe and Burke Bot's colours sit close to
-       their card or the page, so those three add a matching half-pixel ring
+       bright teal reads strongly at 1px, and so does Deja Vu's violet;
+       Majoris, Loupe, Burke Bot and Dandelion's colours sit close to
+       their card or the page, so those four add a matching half-pixel ring
        outside the border (box-shadow), which reads as strongly (a full extra
        pixel read heavier than the teal) */
     .project.py:hover,
@@ -524,12 +524,14 @@
        Everything stands on the card's bottom edge, so a taller card only gains
        sky, and the scenery is 600px wide, wider than the card ever gets. The
        pictures are small PNGs, inline to keep the site one file. Like the Loupe
-       card it looks the same on both page themes. It has no link yet, so the
-       title screen's wooden sign stands in for the "Coming soon" pill: when the
-       game is live, wrap .dn-wm in an <a> and drop .dn-sign */
+       card it looks the same on both page themes: the scenery runs under the
+       border, a see-through ink that melts into the dark page and still draws the
+       edge on the light one. It has no link yet, so the title screen's wooden
+       sign stands in for the "Coming soon" pill: when the game is live, wrap
+       .dn-wm in an <a> and drop .dn-sign */
     .project.dn {
-      background: #FFD23F url(data:image/png;base64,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) 50% 100% / 600px 116px no-repeat;
-      border-color: #D9A52B;
+      background: #FFD23F url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAA6CAMAAAA9W5R1AAADAFBMVEUAAAA/gDBKjzBWoTdbQpldoz9tu0Z1Wbh/Zb+MxEyOcM6W2GOdg9Wo2mS4nuLP7pLooxf/2kX/3GL/5or/8Hr/8cT///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD7/6uIAAAAF3RSTlMA/////////////////////////////7CLc98AAAPvSURBVHja7VaLlpsgECWEZllibRsi//+pFSOGxwyMxLS7ynDiSXQed+5cMIw1a9asWbOvb2a0xgKdq8YWjSlH1sZ87XAAJrAmVzpXmzX3NrnukKy3yfU/2zCavbpvX1iue367HpisVU2/Q67tr1j7K9aOoG0PoN3K9A3H9X439dZk7XtTb/tuO+S/ilvdJ9HprT7Xt/nYa82KybqxQ6xKs1vZXt23Ixi7NWtkNbIaWY2sfZKlxwvxY1b4fqGP2SwXG6+kZXRvjL798zW8mmH8EzhsVJ9pmvXWjNTVNlRF2f+7+hUzFresx22G4Ql9FVmyvqqRNWzZAZkXWn3AtrhlNddeMFtbVFZDrhCXK/s6V3U5Iokw2lbpX2Gr7+uafhZ9haoibFPGLVOy7P6Eozq3smUNtehajktxQwF1hi2j0VOx7+Mp+2T1ZoBydoHhmp5eO6UB05sNO83xBddNUMOhE7Ay1wFZmelDZEn6WRyqEgwdFR3f7XS5pIdcF1B3OGrwfIBbLpPVkcjCpEMLjW93HVXOGjkPOxJs7EwDY6UjC94qIqm5BEqMLP+BoKgSmlFH6xUessgkkOipuDwSqECkJasHT3CllRAZsmRxRCpJkADuQUV3naL0Cr8ExqIpbg+2xE7FBTRKNcO2irKWY+tZtQu5XqhSGFsyd/hbtzGwE2BR5BReHj+KZmFL9ISYUaPhTAt4hApjy5uSgje4XshOEviABazoiatIHlGjAn8JKAJbCj2XlMpqhAl4+HOY+pWa87A++AvAlQ3zj0+gjJ7kHlyhZNlW7U7xCwMZ8SHPsMGnrmkBZJzISmmcwpzPz9TcI3gGAdU+WYSMniJVyrI/RWHbJWREVADDVqWuWaJZ1B0GBHL14dZEVjbj57T8jHm2PL0HsWWMPlcJW6Sun2Q5VssIgj6jGVpAH7Nl5jT3Oa6HLb89VQBshRiB2BxlVrme3kVJ7ylmNjtfH/b5GSLIqWHxnWOTbb4iFqoLHBzkWLiul8lhXtUvm6MuD7tGAKIcYafXo8WyC2hwjqji5WixCFmX87Qi4q9YxXO0gKF5sZA3iD2Jhb1DJFTMEO587Jkh8aHNQecLyfscsOAVJHiHuV1dmneYe8FM8g5zRwQ7bxazO9uP0KJsB/VmEbcu7hRanO6Y3iwi9xTbHUyHeZ++q/ed4s0wWtzNP7/DG3xcuN0LoIPwezm+mG9JeKfiobUJOrOSf0IOz/QQ55iC70ESnitob3FCDzEezNO/O2OYb4Vt8dEI/bCiXDjQ/tQTP50onUwFeWkMyw9+WqPkNcaDnFFbHKjFoxCnLE4GtnjyDdGnP3j5AXGzlwWA3ufR97+esS0V1YsnigAAAABJRU5ErkJggg==) 50% 100% / 600px 116px no-repeat border-box;
+      border-color: rgba(43, 33, 24, 0.3);
       padding: 0;
       display: flex;
       align-items: flex-end;
@@ -537,7 +539,7 @@
       overflow: hidden;
       isolation: isolate;
       image-rendering: pixelated;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
       --dn-wind: paused;
     }
     .project.dn h3 { margin: 0; font-size: 0; line-height: 0; }
@@ -560,7 +562,7 @@
        spreads them out from the first frame. Only transform animates, on HTML
        boxes */
     .project.dn:hover,
-    .project.dn.in-view { border-color: #F08A2C; --dn-wind: running; }
+    .project.dn.in-view { border-color: #F26B1D; box-shadow: 0 0 0 0.5px #F26B1D; --dn-wind: running; }
     .dn-air { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
     .dn-air i { position: absolute; left: 0; top: var(--y); width: 100%;
       animation: dndrift var(--t) linear var(--d) infinite var(--dn-wind); }
