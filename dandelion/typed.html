@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What people typed</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root { color-scheme: dark; --ink: #2B2118; --paper: #FFF6D6; --gold: #FFD23F; --ground: #1B1613; --line: #44382D; --soft: #C9BBA0; --arcade: "Press Start 2P", "Courier New", monospace; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--ground); color: var(--paper); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
+h1, h2, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2 { font-family: var(--arcade); font-weight: 400; line-height: 1.3; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 800px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); }
+header { padding: 24px 0 112px; color: var(--ink); background: var(--gold) url(meadow.png) 50% 100% / 900px 174px repeat-x; image-rendering: pixelated; }
+h1 { font-size: clamp(20px, 5vw, 30px); }
+header p { margin-top: 12px; max-width: 34em; font-weight: 500; }
+main.wrap { padding-block: 28px 56px; }
+h2 { margin-top: 36px; font-size: 17px; }
+.soft { margin-top: 10px; color: var(--soft); max-width: 40em; }
+
+#week { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; }
+.chip { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; border: 2px solid var(--line); border-radius: 8px; background: #2A221C; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
+.chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chip:has(:checked) { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.chip:has(:focus-visible) { outline: 3px solid var(--paper); outline-offset: 3px; }
+.chip small { font: 400 12px/1 var(--arcade); }
+.chip span { font-weight: 500; font-size: 14px; }
+#card { margin-top: 20px; padding: 18px 20px 16px; background: var(--paper); color: var(--ink); border: 3px solid #000; box-shadow: 5px 5px 0 #000; }
+#line { font: 500 clamp(20px, 5.4vw, 25px)/1.3 "Pixelify Sans", "Trebuchet MS", sans-serif; font-variant-ligatures: none; text-wrap: pretty; }
+#answer { margin-top: 10px; font-weight: 600; }
+#games { margin-top: 20px; font-weight: 600; }
+
+#split { display: grid; gap: 10px; margin-top: 18px; }
+#split li { display: grid; grid-template-columns: 74px minmax(0, 1fr) 92px; gap: 12px; align-items: center; }
+#split .bar { position: relative; height: 26px; background: #0F0C0A; border: 2px solid var(--line); }
+#split .bar i { position: absolute; inset: 0 auto 0 0; background: var(--tone); }
+#split .bar u { position: absolute; top: -7px; bottom: -7px; width: 3px; margin-left: -1px; background: var(--paper); }
+#split b { font-weight: 600; text-align: right; white-space: nowrap; }
+#key { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--soft); font-size: 15px; }
+#key u { width: 3px; height: 18px; background: var(--paper); }
+
+.rank { margin-top: 14px; border-top: 2px solid var(--line); }
+.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; padding: 9px 2px; border-bottom: 2px solid var(--line); }
+.rank b { overflow-wrap: anywhere; font-size: 17px; font-weight: 600; }
+.rank b small { margin-left: 8px; color: var(--soft); font-size: 15px; font-weight: 500; }
+.rank span { padding: 2px 10px; background: var(--tone, #3A3028); color: var(--ink); font-size: 14px; font-weight: 600; }
+.rank span.plain { background: none; padding: 0; color: var(--soft); font-weight: 500; text-align: right; }
+.more { min-height: 44px; margin-top: 12px; padding: 8px 16px; border: 2px solid var(--line); border-radius: 8px; background: #2A221C; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>What people typed</h1>
+  <p id="sum" role="status">Loading…</p>
+</div></header>
+<main class="wrap" id="page" hidden>
+  <div id="week" role="radiogroup" aria-label="Puzzle"></div>
+  <div id="card"><p id="line"></p><p id="answer"></p></div>
+  <p id="games"></p>
+  <div id="stats">
+    <h2>Seeds that held on</h2>
+    <ul id="split"></ul>
+    <p id="key"><u></u>what I guessed on the words page</p>
+    <h2>First word planted</h2>
+    <ol class="rank" id="firsts"></ol>
+    <h2>Words planted after that</h2>
+    <ol class="rank" id="laters"></ol>
+    <h2>Not on the list</h2>
+    <p class="soft">The game turned these away. The ones that should count need adding.</p>
+    <ol class="rank" id="unknown"></ol>
+    <h2>Didn’t fit the clues</h2>
+    <p class="soft">On the list, but the clues already showing ruled them out.</p>
+    <ol class="rank" id="misfit"></ol>
+  </div>
+</main>
+<script src="everyday.js"></script>
+<script src="words.js"></script>
+<script src="foods.js"></script>
+<script src="topics.js"></script>
+<script src="puzzles.js"></script>
+<script src="likely.js"></script>
+<script src="typed.js"></script>
+</body>
+</html>

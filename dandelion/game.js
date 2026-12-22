@@ -1,0 +1,440 @@
+"use strict";
+/* The rules, the screens and the timing. Drawing lives in meadow.js, sound in sound.js, the puzzles in puzzles.js. */
+{
+  const $ = q => document.querySelector(q), show = (el, on) => { el.hidden = !on; };
+  const SEASONS = ["spring", "summer", "fall", "winter"], POINTS = [10, 20, 30, 40];
+  const ADDRESS = Save.live ? "aburke225.github.io/dandelion" : "dailydandelion.io";
+  const app = $("#app"), stage = $("#stage"), over = $("#over"), sheet = $("#sheet"), menu = $("#menu"), input = $("#word"), blow = $("#blow"), label = $("#label"), pop = $("#pop");
+  const touch = matchMedia("(pointer: coarse)"), still = matchMedia("(prefers-reduced-motion: reduce)");
+  const title = s => s[0].toUpperCase() + s.slice(1);
+
+  /* When things happen after you press Blow, in seconds. */
+  const RESULT_AT = 3, CLUE_AT = 6;
+
+  // ---------- a clock that pauses with the page, and a list of things to do later
+  let clock = 0, before = 0, later = [];
+  const at = (seconds, job) => later.push({ when: clock + seconds, job });
+  const debug = { speed: 1 };
+
+  // ---------- icons
+  const pix = (size, box, paths) => `<svg width="${size}" height="${size}" viewBox="0 0 ${box} ${box}" shape-rendering="crispEdges" aria-hidden="true">${paths.map(([d, c]) => `<path d="${d}" fill="${c}"></path>`).join("")}</svg>`;
+  const icon = (kind, size, color) => pix(size, 8, [[ART.icons[kind][0], color || ART.icons[kind][1]]]);
+  const seasonIcon = (s, size) => pix(size, ART.seasonIcons[s][0], ART.seasonIcons[s][1]);
+  const OOPS = [["M3 0h2v5h-2zM3 6h2v2h-2z", "#FFD23F"]];
+  const number = u => `<span class="no" role="img" aria-label="Number ${PUZZLE.number}"><svg width="${5 * u}" height="${5 * u}" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true" style="margin: ${u}px ${u * 2}px 0 0"><path d="${ART.hash}" fill="currentColor"></path></svg><span aria-hidden="true">${PUZZLE.number}</span></span>`;
+
+  // ---------- the state of play
+  const fresh = () => ({ screen: "title", mode: "", round: 0, results: [], words: [] });
+  let game = fresh();
+  const word = () => game.words[game.words.length - 1];
+  const total = () => game.results.reduce((sum, r, i) => sum + (r === "held" ? POINTS[i] : 0), 0);
+  /* A season is only marked once its result has been shown, and the next one lights up when its clue arrives. */
+  let lit = 0;
+
+  // ---------- fixed pieces of the page
+  $("#logo").innerHTML = `<div style="left:26px;bottom:567px">${ART.svg.title}</div><div style="left:350px;bottom:646px">${ART.svg.enn}</div>`
+    + [[342, 629, 0.4], [344, 637, 0.6], [348, 645, 0.85]].map(([x, b, o]) => `<i style="left:${x}px;bottom:${b}px;width:3px;height:3px;background:#2B2118;opacity:${o}"></i>`).join("");
+  for (const b of document.querySelectorAll("#brand, .brand")) b.insertAdjacentHTML("beforeend", ART.svg.trail + ART.svg.smallN);
+  $(".snd").insertAdjacentHTML("beforeend", ART.svg.soundOn + ART.svg.soundOff);
+  $("#cloud").insertAdjacentHTML("afterbegin", ART.svg.cloud);
+  $("#unshare").innerHTML = ART.svg.cross;
+  const STEPS = [["sprout", "Plant a word that fits the prompt.", "#FFF"], ["blown", "Hit Blow. Each season makes the prompt more specific.", "#FFD23F", "#2B2118"],
+    ["held", "If your word still fits, your seed holds on and you score.", "#FFF"], ["blown", "If not, it blows away and you plant a new word that fits.", "#E8452C"]];
+  const steps = size => STEPS.map(([k, text, bg, c]) => `<li><span style="background:${bg}">${icon(k, size, c)}</span><span>${text}</span></li>`).join("");
+  $("#howto .steps").innerHTML = steps(16) + (Save.live ? '<li class="fine">While we’re testing, the words you type are saved. Nothing about you is.</li>' : "");
+
+  // ---------- fitting the screen
+  let scale = 1, tallStage = 844, size = [0, 0];
+  function fit() {
+    const W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
+    const keyboard = app.classList.contains("typing") && W === size[0] && H < size[1];
+    if (!keyboard) {
+      let s = Math.min(W / 390, H / 720);
+      if (s > 1) { s = Math.max(1, Math.min(W / 390, H / 800, 1.7)); s = Math.floor(3 * s * dpr) / dpr / 3; }
+      scale = Math.max(0.5, s);
+      size = [W, H];
+    }
+    tallStage = H / scale;
+    const x = (W - 390 * scale) / 2;
+    for (const el of [stage, over]) { el.style.transform = `translate(${x}px, 0) scale(${scale})`; el.style.height = tallStage + "px"; }
+    // on a short screen the title's stem is shorter, so the flying n stays clear of the buttons
+    const shorten = Math.ceil(Math.max(0, 766 - tallStage) / 3);
+    $("#logo").style.transform = `translateY(${shorten * 3}px)`;
+    Meadow.resize({ u: 3 * scale, stageLeft: x, width: W, height: H, shorten });
+    if (game.screen === "score") Meadow.raise(lift(), null);
+  }
+  /* On the score screen the hills rise to make room for the words, as far as the cloud above allows. */
+  const lift = () => Math.max(0, Math.min(80, tallStage - 764));
+
+  // ---------- prompt, tiles, message
+  const PROMPT = $("#prompt h2");
+  function prompt(clues) {
+    const c = PUZZLE.clues.map(q => q.text), old = c.slice(0, clues - 1), last = c[clues - 1];
+    PROMPT.innerHTML = clues === 0 ? `<strong>${PUZZLE.open}.</strong>`
+      : clues === 1 ? `${PUZZLE.open} <strong>${last}.</strong>`
+      : clues === 2 ? `${PUZZLE.open} ${old[0]} <strong>and ${last}.</strong>`
+      : `${PUZZLE.open} ${old.join(", ")}, <strong>and ${last}.</strong>`;
+  }
+  function tiles() {
+    $("#tiles").innerHTML = SEASONS.map((s, i) => {
+      const r = game.results[i], state = r || (i === lit ? "now" : "next");
+      const face = state === "held" ? `<i aria-hidden="true">+${POINTS[i]}</i>` : state === "blown" ? icon("blown", 18) : seasonIcon(s, 18);
+      const said = { held: `held on, plus ${POINTS[i]}`, blown: "blew away", now: "now playing", next: "still to come" }[state];
+      return `<li class="${state}">${face}<b aria-hidden="true">${s.toUpperCase()}</b><span class="sr">${title(s)}: ${said}</span></li>`;
+    }).join("");
+  }
+  const MARKS = { sprout: () => icon("sprout", 16, "#9BD35A"), wind: () => icon("blown", 16, "#FFD23F"), held: () => icon("held", 16, "#B6F07C"), blown: () => icon("blown", 16, "#E8452C"), oops: () => pix(16, 8, OOPS) };
+  function say(mark, text) {
+    $("#mark").innerHTML = MARKS[mark]();
+    $("#mark").className = mark === "wind" || mark === "blown" ? "puff" : "";
+    $("#says").textContent = text;
+  }
+
+  /* What the player can do right now: plant a word, blow, or nothing while the wind is up. */
+  function hand(mode) {
+    game.mode = mode;
+    const planting = mode === "plant";
+    show($("#plant"), planting);
+    show(blow, !planting);
+    blow.textContent = mode === "done" ? "SEE SCORE" : "BLOW";
+    blow.classList.toggle("tap", mode === "ready" || mode === "done");
+    blow.classList.toggle("pressed", mode === "gust");
+    blow.disabled = mode === "gust";
+    if (planting) {
+      input.value = "";
+      input.placeholder = game.words.length ? "what fits now?" : "what comes to mind?";
+      if (!touch.matches && $("#sheet").hidden) input.focus({ preventScroll: true });
+    } else if (mode !== "gust" && $("#sheet").hidden) blow.focus({ preventScroll: true });
+  }
+
+  // ---------- the word beside the seed, and the result that blows past it
+  /* Seeds on the right get their word beside them. On the left it goes above or below, so long words fit.
+     EDGE leaves room for the label to swing with the stem in a gust without leaving the screen. */
+  const EDGE = 354;
+  function place(text, a) {
+    const c = Math.cos(a), d = Math.sin(a), type = text.length > 14 ? 8 : 10, wide = type * text.length + 16;
+    let left, y;
+    if (c > 0) {
+      left = 3 * (43 + 17 * c + 9.3); y = 44 + 17 * d - 2.5;
+      if (left + wide > EDGE) { left = Math.max(10, EDGE - wide); y = 44 + 17 * d + (d < 0 ? -14.5 : 8); }
+    } else {
+      left = 3 * (43 + 15 * c) - wide / 2; y = 44 + 15 * d + (d > 0 ? 8 : -14.5);
+      left = Math.max(12, Math.min(left, (d > 0 ? 118 : EDGE) - wide));
+    }
+    return { left: Math.round(left), bottom: Math.round(330 - y * 3 - 11), type, wide, right: c > 0 };
+  }
+  function name() {
+    const w = word(), on = w && !w.gone;
+    show(label, !!on && Meadow.landed);
+    if (!on) return;
+    const p = place(w.label, w.a);
+    label.textContent = w.label;
+    Object.assign(label.style, { left: p.left + "px", bottom: p.bottom + "px", fontSize: p.type + "px" });
+  }
+  let landed = true;
+  let letters = null;                                    // the +20 or BLEW AWAY that rides in on the wind and out again
+  function announce(ok, points) {
+    const text = ok ? `+${points}` : "BLEW AWAY", w = word(), p = place(w.label, w.a), room = 24 * text.length;
+    pop.className = ok ? "good" : "bad";
+    let left = 150, bottom = 272;
+    if (ok) {
+      const beside = !p.right && p.left + p.wide + 21 + room < 384;
+      left = beside ? Math.max(p.left + p.wide + 21, Math.sin(w.a) > 0 ? 168 : 0) : Math.min(p.left, 380 - room);      // clear of the stem, down low
+      bottom = beside ? p.bottom - 2 : p.bottom + 28;
+    }
+    Object.assign(pop.style, { left: left + "px", bottom: bottom + "px" });
+    pop.innerHTML = [...text].map(ch => (ch === " " ? '<span style="width:9px"></span>' : `<span>${ch}</span>`)).join("");
+    letters = { from: clock, text, spans: [...pop.children] };
+    show(pop, true);
+  }
+  function moveLetters() {
+    if (!letters) return;
+    const step = Math.floor((clock - letters.from) * 10), { text, spans } = letters, n = text.length;
+    let left = 0;
+    spans.forEach((el, i) => {
+      const come = -1 + Math.floor(i / (n > 3 ? 2 : 1)), leave = 18 + (n > 3 ? Math.floor((n - i) / 3) : n - 1 - i);
+      let x = 0, y = 0, o = 1;
+      if (still.matches) o = step < leave ? 1 : 0;
+      else if (step < come) o = 0;
+      else if (step < come + 4) [x, y, o] = [[-60, 3, 0.35], [-26, -2, 0.7], [-9, 1, 1], [-2, 0, 1]][step - come];
+      else if (step >= leave) { const k = Math.min(9, step - leave + 1); x = Math.round(7 * k + 3.2 * k * k); y = Math.round(-2.5 * k + 5 * Math.sin(k + i)); o = Math.max(0, 1 - k * 0.12); }
+      el.style.transform = `translate(${x}px, ${y}px)`; el.style.opacity = o;
+      if (o > 0 || step < come) left++;
+    });
+    if (!left) { letters = null; show(pop, false); }
+  }
+
+  // ---------- one game, from the title to the score
+  function go(screen) {
+    game.screen = screen; app.dataset.screen = screen;
+    const scoring = screen === "score";
+    show($("#result"), scoring); show($("#panel"), !scoring); show($("#prompt"), !scoring);
+    reveal();
+  }
+  /* The menu takes the place of whatever screen it was opened on. */
+  function reveal() {
+    const { screen } = game, bare = sheet.hidden;
+    show($("#title"), bare && (screen === "title" || screen === "ride"));
+    show($("#round"), bare && (screen === "round" || screen === "score"));
+  }
+
+  /* Puts a puzzle on the title's wooden sign, ready to play. */
+  function choose(p) {
+    PUZZLE = p; Meadow.number(p.number); $("#title .sr").textContent = `Puzzle number ${p.number}`;
+    try { sessionStorage.setItem("dandelion-puzzle", p.number); } catch {}
+  }
+
+  let nextSeason = 0;                                    // the title drifts through the year
+  function opening() {
+    later = []; game = fresh(); lit = 0; letters = null; show(pop, false);
+    Meadow.home(); Meadow.stand("spring");
+    $("#title").style.transform = ""; $("#wish").classList.remove("pressed"); $("#howto").open = false;
+    go("title");
+    nextSeason = clock + 6.4;
+  }
+  function wish() {
+    if (game.screen !== "title") return;
+    Sound.wake(); Sound.play("tap");
+    $("#wish").classList.add("pressed"); $("#howto").open = false;
+    go("ride");
+    at(0.2, () => { Sound.play("gust"); Meadow.startRide(land); });
+  }
+  function land() {
+    lit = 0; go("round"); tiles(); prompt(0); name();
+    Save.begin(PUZZLE.number);
+    say("sprout", "Pick a word to plant.");
+    hand("plant");
+  }
+
+  function plant(typed) {
+    if (game.mode !== "plant") return;
+    if (!typed.trim()) return input.focus();
+    const oops = text => { Sound.play("no"); say("oops", text); input.focus(); input.select(); };
+    const list = PUZZLE.words(), found = list.read(typed), near = found ? null : list.suggest(typed);
+    Save.typed(typed.trim(), game.round, !found ? "unknown" : found.drink ? "drink" : found.fate < game.round ? "misfit" : "planted", found ? found.fate : near);
+    if (!found) {
+      if (near) { input.value = near; return oops(`Did you mean ${near}?`); }
+      return oops(PUZZLE.unknown);
+    }
+    if (found.drink) return oops(PUZZLE.drink);
+    if (found.fate < game.round) return oops(PUZZLE.clues[found.fate].no);       // fate: how many clues it survives
+    const a = game.nextSpot ?? Meadow.spot(), first = !game.words.length;
+    game.nextSpot = null;
+    game.words.push({ label: found.label.toUpperCase().slice(0, 30), fate: found.fate, a, from: game.round, held: [] });
+    input.blur();
+    Meadow.plant(a);
+    landed = Meadow.landed;                              // the label waits for the seed to settle
+    name();
+    at(still.matches ? 0 : 0.34, () => { Sound.play("plant"); });
+    say("sprout", first ? "Your seed is planted." : "Your new seed is planted.");
+    hand("ready");
+  }
+
+  function gust() {
+    if (game.mode !== "ready") return;
+    const round = game.round, w = word(), holds = w.fate > round, season = SEASONS[(round + 1) % 4], end = round === 3;
+    Sound.wake(); Sound.play("tap"); Sound.play("gust");
+    Save.gust();
+    hand("gust");
+    say("wind", "The wind picks up…");
+    if (!holds && !end) game.nextSpot = Meadow.spot();
+    Meadow.blow({ holds, nextSpot: game.nextSpot, round });
+    at(1.1, () => Meadow.sweep(season, "gust"));
+    at(RESULT_AT, () => {
+      // the season you are leaving gets its result, and nothing else changes until that has sunk in
+      game.results[round] = holds ? "held" : "blown";
+      if (holds) w.held.push(round); else w.gone = round + 1;
+      lit = -1; tiles();
+      announce(holds, POINTS[round]);
+      say(holds ? "held" : "blown", holds ? "Your seed held on!" : "Your seed blew away.");
+      if (holds) Sound.play("held", round); else Sound.play("lost");
+    });
+    at(CLUE_AT, () => {
+      game.round = round + 1; lit = end ? -1 : round + 1;
+      Meadow.settle(); tiles(); prompt(round + 1);
+      Sound.play("clue");
+      hand(end ? "done" : holds ? "ready" : "plant");
+    });
+  }
+
+  function finish() {
+    if (game.mode !== "done") return;
+    game.mode = "";
+    Sound.play("tap");
+    show($("#panel"), false); show($("#prompt"), false);
+    Meadow.raise(lift(), results);
+  }
+  function results() {
+    go("score"); tiles(); name();
+    $("#air").style.bottom = 144 + lift() + "px";
+    $("#cloud .number").innerHTML = number(2);
+    $("#cloud .points").innerHTML = `${total()}<span>/100</span>`;
+    $("#words").innerHTML = game.words.map(w => {
+      const won = w.held.reduce((s, i) => s + POINTS[i], 0), seasons = w.held.map(i => SEASONS[i]);
+      return `<li><span${w.label.length > 14 ? ' class="long"' : ""}>${escape(w.label)}</span><span>${seasons.map(s => seasonIcon(s, 18)).join("")}${w.gone ? icon("blown", 18, "#C22A18") : ""}<span class="sr">${seasons.length ? "held through " + seasons.join(" and ") : "held no seasons"}${w.gone ? ", then blew away" : ""}</span></span><span>+${won}</span></li>`;
+    }).join("");
+    $("#tally").textContent = `Your score: ${total()} out of 100`;
+    if (Save.live) {
+      const left = PUZZLES.length - Save.played().length;
+      $("#next > span").textContent = left ? `${left} more to try` : `That’s all ${PUZZLES.length}. Thank you!`;
+      $("#again").textContent = left ? "NEXT PUZZLE" : "PLAY AGAIN";
+    }
+    Sound.play("score", total());
+    if (sheet.hidden) $("#share").focus({ preventScroll: true });
+  }
+  /* The next puzzle along. For friends, the next one they haven't played yet. */
+  function nextPuzzle() {
+    const i = PUZZLES.indexOf(PUZZLE), after = [...PUZZLES.slice(i + 1), ...PUZZLES.slice(0, i + 1)];
+    return (Save.live && after.find(p => !Save.played().includes(p.number))) || after[0];
+  }
+  const escape = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  // ---------- sharing
+  const EMOJI = { spring: "🌸", summer: "☀️", fall: "🍂", winter: "❄️" };
+  const shareText = () => `Dandelion #${PUZZLE.number}  ${total()}/100\n${game.results.map((r, i) => (r === "held" ? EMOJI[SEASONS[i]] : "💨")).join("")}\n${ADDRESS}`;
+  let backTo = null;
+  function openShare() {
+    Sound.play("tap");
+    Meadow.photo($("#photo"));
+    $(".stub .number").innerHTML = number(2); $(".stub .total").textContent = `${total()}/100`;
+    $(".marks").innerHTML = game.results.map((r, i) => `<span class="${r}">${r === "held" ? seasonIcon(SEASONS[i], 24) : icon("blown", 24)}<b style="font-weight:400">+${r === "held" ? POINTS[i] : 0}</b></span>`).join("");
+    $(".marks").setAttribute("aria-label", game.results.map((r, i) => `${title(SEASONS[i])} ${r === "held" ? "plus " + POINTS[i] : "blew away"}`).join(", "));
+    readyToShare(); backTo = document.activeElement;
+    show($("#dim"), true); show(over, true); stage.inert = true;
+    $("#unshare").focus({ preventScroll: true });
+  }
+  function closeShare() { show($("#dim"), false); show(over, false); stage.inert = false; backTo?.focus({ preventScroll: true }); }
+  const readyToShare = () => { $("#send").textContent = "SEND TO A FRIEND"; $("#copy").textContent = "COPY TEXT"; for (const b of [$("#send"), $("#copy")]) b.classList.remove("done"); $("#copied").textContent = ""; };
+  async function copyText() {
+    const text = shareText();
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    const box = document.createElement("textarea");       // older browsers
+    box.value = text; box.style.cssText = "position:fixed;opacity:0"; over.append(box); box.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch {}
+    box.remove();
+    return ok;
+  }
+  function done(button, good) {
+    button.textContent = good; button.classList.add("done"); $("#copied").textContent = "Copied.";
+    at(2.6, () => { if (button.classList.contains("done")) readyToShare(); });
+  }
+  $("#copy").onclick = async () => { Sound.play("tap"); (await copyText()) ? done($("#copy"), "COPIED!") : ($("#copy").textContent = "COULDN’T COPY"); };
+  $("#send").onclick = async () => {
+    Sound.play("tap");
+    if (navigator.share) try { return await navigator.share({ text: shareText() }); } catch (e) { if (e.name === "AbortError") return; }
+    // where the phone's own share menu isn't allowed, the result is copied instead
+    (await copyText()) ? done($("#send"), "COPIED, NOW PASTE IT") : ($("#send").textContent = "COULDN’T SHARE HERE");
+  };
+  $("#unshare").onclick = () => { Sound.play("tap"); closeShare(); };
+  $("#over").onclick = e => { if (e.target === over) closeShare(); };
+  $("#dim").onclick = closeShare;
+
+  // ---------- menu
+  const back = `<button type="button" class="back" data-page="menu" aria-label="Back to menu">${ART.svg.back}</button>`;
+  const lock = `${ART.svg.lock}LOCKED`;
+  const PAGES = {
+    menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]])].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${ART.svg.arrow}</button></li>`).join("")}
+      <li><button type="button" id="sounds" aria-pressed="${Sound.on}">Sounds<span class="toggle${Sound.on ? "" : " off"}">${Sound.on ? "ON" : "OFF"}</span></button></li></ul>
+      ${window.claude ? '<div class="host"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>' : ""}`,
+    how: () => `<h2>${back}HOW TO PLAY</h2><ul class="steps">${steps(24)}</ul><p class="note">Holding on is worth more each season. A perfect game is 100.</p>
+      <ul class="worth">${SEASONS.map((s, i) => `<li>${seasonIcon(s, 18)}<span>${title(s)}</span><b>+${POINTS[i]}</b></li>`).join("")}</ul>`,
+    faq: () => `<h2>${back}FAQ</h2><div class="faq">${[
+      Save.live ? ["Does everyone get the same prompt?", "They will, every day, once it’s out. For now there are seven to try, and people start on different ones."]
+        : ["Does everyone get the same prompt?", "Yes. It’s the same dandelion for everyone, every day."],
+      ["Who decides if my word fits?", "Each prompt comes with its own word list. If it’s a close call, your seed holds on."],
+      ["What if my word isn’t on the list?", "It costs you nothing. Just try another one."],
+      ["Is there a timer?", "No. Take as long as you like."],
+      ...(Save.live ? [["What gets saved?", "While we’re testing, the words you type, so the word lists get better. Nothing about you is saved."]] : []),
+    ].map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join("")}</div>`,
+    puzzles: () => `<h2>${back}PUZZLES</h2><ul class="items week">${PUZZLES.map(p => `<li><button type="button" data-puzzle="${p.number}"${p === PUZZLE ? ' aria-current="true"' : ""}><span>${p.number}</span>${p.open}${ART.svg.arrow}</button></li>`).join("")}</ul>`,
+    skins: () => `<h2>${back}SKINS</h2><ul class="skins"><li class="on"><img src="skin-meadow.png" alt=""><div>Meadow<small>IN USE</small></div></li>
+      <li><img src="skin-neon.png" alt=""><div>Neon arcade<small>${lock}</small></div></li><li><img src="skin-sketch.png" alt=""><div>Sketchbook<small>${lock}</small></div></li></ul>`,
+  };
+  function page(p) {
+    sheet.innerHTML = PAGES[p](); sheet.scrollTop = 0; sheet.setAttribute("aria-label", title(p));
+  }
+  function openMenu(on) {
+    show(sheet, on); reveal();
+    menu.innerHTML = on ? ART.svg.cross : ART.svg.bars; menu.setAttribute("aria-label", on ? "Close menu" : "Menu"); menu.setAttribute("aria-expanded", on);
+    if (on) page("menu"); else menu.focus({ preventScroll: true });
+  }
+  menu.innerHTML = ART.svg.bars;
+  menu.onclick = () => { Sound.wake(); Sound.play("tap"); openMenu(sheet.hidden); };
+  sheet.onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.puzzle) { Sound.play("tap"); choose(PUZZLES.find(p => p.number === +b.dataset.puzzle)); openMenu(false); opening(); }
+    else if (b.id === "sounds") { setSound(!Sound.on); page("menu"); $("#sounds").focus(); } else { Sound.play("tap"); page(b.dataset.page); sheet.querySelector("button")?.focus({ preventScroll: true }); }
+  };
+  function setSound(on) { Sound.set(on); $("#sound").checked = on; if (on) Sound.play("tap"); }
+  $("#sound").checked = Sound.on;
+  $("#sound").onchange = e => { setSound(e.target.checked); if (!sheet.hidden && $("#sounds")) page("menu"); };
+
+  // ---------- taps and keys
+  $("#wish").onclick = wish;
+  $("#howto").addEventListener("toggle", () => { if (game.screen === "title") { Sound.wake(); Sound.play("tap"); } });
+  $("#plant").onsubmit = e => { e.preventDefault(); Sound.wake(); plant(input.value); };
+  blow.onclick = () => (game.mode === "done" ? finish() : gust());
+  $("#share").onclick = openShare;
+  $("#again").onclick = () => { Sound.play("tap"); choose(nextPuzzle()); opening(); $("#wish").focus({ preventScroll: true }); };
+  addEventListener("keydown", e => { if (e.key === "Escape") { if (!over.hidden) closeShare(); else if (!sheet.hidden) openMenu(false); } });
+  input.addEventListener("focus", () => { if (touch.matches) app.classList.add("typing"); });
+  input.addEventListener("blur", () => { app.classList.remove("typing"); scrollTo(0, 0); fit(); });
+  addEventListener("resize", fit);
+  // the wind belongs on the title too, so try right away, and if the browser says no, on the first tap or key anywhere
+  if (Sound.on) Sound.wake();
+  for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) addEventListener(e, () => Sound.wake(), { passive: true, capture: true });
+
+  // ---------- every frame
+  function countdown() {
+    const now = new Date(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((midnight - now) / 1000));
+    const text = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`, el = $("#clock");
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+  function frame(ms) {
+    const dt = Math.min(0.1, (ms - before) / 1000 || 0) * debug.speed;
+    before = ms; clock += dt;
+    for (let due; (due = later.filter(j => j.when <= clock).sort((a, b) => a.when - b.when)[0]); ) { later.splice(later.indexOf(due), 1); due.job(); }
+    if (game.screen === "title" && clock > nextSeason && !still.matches) { nextSeason += 8; Meadow.sweep(SEASONS[(SEASONS.indexOf(Meadow.season) + 1) % 4], "title"); if (Sound.running) Sound.play("turn"); }
+    Meadow.frame(clock);
+    if (game.screen === "ride") { const [x, y] = Meadow.travel; $("#title").style.transform = `translate3d(${x}px, ${y}px, 0)`; }
+    if (Meadow.landed !== landed) { landed = Meadow.landed; name(); }
+    const gone = Meadow.lost, [x, y] = gone || Meadow.sway;
+    label.style.transform = `translate(${x}px, ${y}px)`;
+    if (gone && x > innerWidth / scale) show(label, false);
+    moveLetters();
+    if (game.screen === "score") countdown();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- if the page is updated while you're playing, you pick up where you left off
+  const hot = window.claude?.hot;
+  hot?.snapshot(() => ({ puzzle: PUZZLE.number, game: game.mode === "gust" || game.screen === "ride" ? null : game, flower: { others: [...Meadow.flower.others], packed: Meadow.flower.packed } }));
+  function start(saved) {
+    const g = saved?.game;
+    let last = saved?.puzzle;
+    try { last ??= +sessionStorage.getItem("dandelion-puzzle"); } catch {}
+    fit();
+    // while we're testing, a new visit starts on #13, and friends each start somewhere different so every puzzle gets played
+    const left = PUZZLES.filter(p => !Save.played().includes(p.number));
+    choose(PUZZLES.find(p => p.number === last) ?? (Save.live && left.length ? left[Math.floor(Math.random() * left.length)] : PUZZLES[1]));
+    if (!g || !["round", "score"].includes(g.screen)) opening();
+    else {
+      game = g;
+      Meadow.arrive(SEASONS[g.round % 4]);
+      Object.assign(Meadow.flower, { others: new Set(saved.flower.others), packed: saved.flower.packed });
+      const w = word();
+      if (w && !w.gone) Meadow.flower.mine = { a: w.a };
+      Meadow.touchHead();
+      lit = g.round > 3 ? -1 : g.round;
+      go("round"); tiles(); prompt(g.round); name();
+      if (g.screen === "score") { game.mode = "done"; finish(); }
+      else { hand(g.mode); say(w?.gone === g.round ? "blown" : g.round ? "held" : "sprout", w?.gone === g.round ? "Your seed blew away." : g.round ? "Your seed held on!" : w ? "Your seed is planted." : "Pick a word to plant."); }
+    }
+    requestAnimationFrame(ms => { before = ms; frame(ms); });
+  }
+  hot?.ready ? hot.ready(start) : start(hot?.data);
+  document.fonts?.ready.then(fit);
+  window.dandelion = { debug, get game() { return game; }, get clock() { return clock; } };
+}
