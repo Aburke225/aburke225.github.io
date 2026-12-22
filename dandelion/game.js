@@ -183,6 +183,8 @@
     PUZZLE = p; Meadow.number(p.number); $("#title .sr").textContent = `Puzzle number ${p.number}`;
     try { sessionStorage.setItem("dandelion-puzzle", p.number); } catch {}
   }
+  const todays = () => PUZZLES.find(p => p.number === Today.number()) ?? PUZZLES[0];
+  Today.turns(() => { if (game.screen === "title") choose(todays()); });   // a title left open past midnight turns to the new day's
 
   let nextSeason = 0;                                    // the title drifts through the year
   function opening() {
@@ -340,8 +342,7 @@
     how: () => `<h2>${back}HOW TO PLAY</h2><ul class="steps">${steps(24)}</ul><p class="note">Holding on is worth more each season. A perfect game is 100.</p>
       <ul class="worth">${SEASONS.map((s, i) => `<li>${seasonIcon(s, 18)}<span>${title(s)}</span><b>+${POINTS[i]}</b></li>`).join("")}</ul>`,
     faq: () => `<h2>${back}FAQ</h2><div class="faq">${[
-      Save.live ? ["Does everyone get the same prompt?", "They will, every day, once it’s out. For now there are seven to try, and people start on different ones."]
-        : ["Does everyone get the same prompt?", "Yes. It’s the same dandelion for everyone, every day."],
+      ["Does everyone get the same prompt?", Save.live ? "Yes, and there’s a new one every day. While we’re testing, you can play the others too, once you finish today’s." : "Yes. It’s the same dandelion for everyone, every day."],
       ["Who decides if my word fits?", "Each prompt comes with its own word list. If it’s a close call, your seed holds on."],
       ["What if my word isn’t on the list?", "It costs you nothing. Just try another one."],
       ["Is there a timer?", "No. Take as long as you like."],
@@ -414,11 +415,9 @@
   function start(saved) {
     const g = saved?.game;
     let last = saved?.puzzle;
-    try { last ??= +sessionStorage.getItem("dandelion-puzzle"); } catch {}
+    if (!Save.live) try { last ??= +sessionStorage.getItem("dandelion-puzzle"); } catch {}   // the private test copy stays on the puzzle you picked
     fit();
-    // while we're testing, a new visit starts on #13, and friends each start somewhere different so every puzzle gets played
-    const left = PUZZLES.filter(p => !Save.played().includes(p.number));
-    choose(PUZZLES.find(p => p.number === last) ?? (Save.live && left.length ? left[Math.floor(Math.random() * left.length)] : PUZZLES[1]));
+    choose(PUZZLES.find(p => p.number === last) ?? todays());
     if (!g || !["round", "score"].includes(g.screen)) opening();
     else {
       game = g;
