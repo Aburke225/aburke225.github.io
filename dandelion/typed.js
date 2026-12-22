@@ -40,8 +40,8 @@ function draw() {
   $("#answer").textContent = `Answer: ${LIKELY[P.number].split(",").map(w => w.trim()).find(w => P.words().read(w)?.fate === 4)}`;
   const repeats = mine.length - first.length;
   $("#games").textContent = !mine.length ? "No one has played this one yet."
-    : [`${many(first.length, "game")}, ${done.length} finished.`, done.length ? `Average score: ${Math.round(done.reduce((s, g) => s + g.score, 0) / done.length)} out of 100.` : "", repeats ? `${many(repeats, "repeat")} not counted.` : ""].filter(Boolean).join(" ");
-  $("#stats").hidden = !first.length;
+    : [first.length ? `${many(first.length, "game")}, ${done.length} finished.` : "Only repeats so far.", done.length ? `Average score: ${Math.round(done.reduce((s, g) => s + g.score, 0) / done.length)} out of 100.` : "", repeats ? `${many(repeats, "repeat")} not counted.` : ""].filter(Boolean).join(" ");
+  $("#stats").hidden = !mine.length;
   const ours = guess();
   $("#split").replaceChildren(...SEASONS.map((s, k) => {
     const blows = played.flatMap(g => g.blows).filter(b => b[0] === k), held = blows.filter(b => b[1]).length, li = make("li"), bar = make("div", "", "bar"), i = make("i"), u = make("u");
@@ -72,7 +72,7 @@ async function load() {
     games = await r.json();
   } catch { return void ($("#sum").textContent = "The words didn’t load. Refresh to try again."); }
   const first = games.filter(g => !g.again), words = games.reduce((n, g) => n + g.words.length, 0);
-  $("#sum").textContent = games.length ? `${many(first.length, "game")} so far, and ${many(words, "word")}. Refresh for the latest.` : "No one has played yet. Send the game to a friend, then refresh.";
+  $("#sum").textContent = games.length ? `${many(first.length, "game")} so far, and ${many(words, "word")} typed. Refresh for the latest.` : "No one has played yet. Send the game to a friend, then refresh.";
   P = PUZZLES.map(p => [games.filter(g => g.puzzle === p.number).length, p]).sort((a, b) => b[0] - a[0])[0][1];      // open on the busiest puzzle
   if (games.length) show();
 }
