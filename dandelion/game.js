@@ -45,7 +45,7 @@
 
   // ---------- fitting the screen
   const root = document.documentElement;
-  let scale = 1, tallStage = 844, full = [0, 0], shape = "", closing = false, checks = [];
+  let scale = 1, tallStage = 844, full = [0, 0], shape = "", closing = false, checks = [], beside = false;   // beside: whether the menu fits next to the game
   /* iPhones and iPads show the page behind the browser's bars. Safari's address bar on iPhones, since version 26, floats: it starts 16 points below
      what the page is told is its end. There the picture reaches down to that bar, and everything but the two buttons at the top moves down with it. */
   const agent = navigator.userAgent, apple = /iP(hone|od|ad)/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
@@ -58,7 +58,8 @@
     return zoomed() || page - shows > 150 ? page : Math.min(page, shows);
   }
   function fit() {
-    const W = root.clientWidth, dpr = devicePixelRatio || 1, foot = parseFloat(getComputedStyle(app).paddingBottom) || 0;   // foot: a phone's own strip along the bottom
+    // foot and side: a phone's own strips, along the bottom and, when it's turned, down the right
+    const W = root.clientWidth, dpr = devicePixelRatio || 1, edge = getComputedStyle(app), foot = parseFloat(edge.paddingBottom) || 0, side = parseFloat(edge.paddingRight) || 0;
     let H = height() - foot;
     // Other phones make the page itself shorter. The game keeps its size then too, and gets its full height back the moment the keyboard starts to close.
     const squeezed = W === full[0] && H < full[1] && (closing || app.classList.contains("typing"));
@@ -72,12 +73,16 @@
     // the rest of an iPhone's screen, which the page isn't told about but shows through to: the ground goes on there
     const [short, long] = [screen.width, screen.height].sort((a, b) => a - b), upright = W <= short + 1;
     const rest = apple && top === self ? Math.max(0, (upright ? long : short) - H - foot) : 0, drop = floats && upright && rest > 100 ? BAR : 0;
-    if (shape === (shape = [W, H, scale, dpr, foot, rest].join())) return;
+    if (shape === (shape = [W, H, scale, dpr, foot, side, rest].join())) return;
     const below = foot + (rest && rest + Math.round(long / 2));   // and enough to go on behind the keyboard, when the page moves up for it
     app.style.height = H + below + "px"; root.classList.toggle("deep", rest > 0);
     tallStage = (H + drop) / scale;
     const x = (W - 390 * scale) / 2;
     for (const el of [stage, over]) { el.style.transform = `translate(${x}px, 0) scale(${scale})`; el.style.height = tallStage + "px"; }
+    // the buttons go out to the corner of the window. Where the stage all but fills it, as on most phones, they stay in line with the rest
+    const out = (x - side) / scale;
+    stage.style.setProperty("--out", (out < 24 ? 0 : out) + "px");
+    beside = out >= 366; reveal();
     // on a short screen the title's stem is shorter, so the flying n stays clear of the buttons
     const shorten = Math.ceil(Math.max(0, 766 - H / scale) / 3);
     $("#logo").style.transform = `translateY(${shorten * 3}px)`;
@@ -202,9 +207,9 @@
     show($("#result"), scoring); show($("#panel"), !scoring); show($("#prompt"), !scoring);
     reveal();
   }
-  /* The menu takes the place of whatever screen it was opened on. */
+  /* The menu takes the place of whatever screen it was opened on, unless the window is wide enough for both. */
   function reveal() {
-    const { screen } = game, bare = sheet.hidden;
+    const { screen } = game, bare = sheet.hidden || beside;
     show($("#title"), bare && (screen === "title" || screen === "ride"));
     show($("#round"), bare && (screen === "round" || screen === "score"));
   }
@@ -408,10 +413,12 @@
   function page(p) {
     sheet.innerHTML = PAGES[p](); sheet.scrollTop = 0; sheet.setAttribute("aria-label", title(p));
   }
+  const aside = e => { const path = e.composedPath(); if (!path.includes(sheet) && !path.includes($("header"))) openMenu(false); };   // a click anywhere else closes it
   function openMenu(on) {
-    show(sheet, on); reveal();
+    const lost = document.activeElement === document.body || sheet.contains(document.activeElement);
+    show(sheet, on); reveal(); app.onclick = on ? aside : null;
     menu.innerHTML = on ? ART.svg.cross : ART.svg.bars; menu.setAttribute("aria-label", on ? "Close menu" : "Menu"); menu.setAttribute("aria-expanded", on);
-    if (on) page("menu"); else menu.focus({ preventScroll: true });
+    if (on) page("menu"); else if (lost) menu.focus({ preventScroll: true });
   }
   menu.innerHTML = ART.svg.bars;
   menu.onclick = () => { Sound.wake(); Sound.play("tap"); openMenu(sheet.hidden); };

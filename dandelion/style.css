@@ -1,4 +1,5 @@
-/* The whole game is laid out on a 390-wide stage, then scaled to fit the screen. The meadow behind it fills everything. */
+/* The whole game is laid out on a 390-wide stage, then scaled to fit the screen. The meadow behind it fills everything.
+   #app cuts off what hangs over its edges with "clip", so nothing, such as a phone's keyboard, can scroll the picture out of place. */
 :root { color-scheme: only light; --ink: #2B2118; --paper: #FFF6D6; --gold: #FFD23F; --red: #E8452C; --brown: #6B5A3E; --plum: #5B3F9A;
   --arcade: "Press Start 2P", "Courier New", monospace; --round: "Pixelify Sans", "Trebuchet MS", sans-serif; }
 * { box-sizing: border-box; }
@@ -17,7 +18,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-#app { position: absolute; top: 0; left: 0; box-sizing: border-box; width: 100%; height: 100%; padding-bottom: env(safe-area-inset-bottom, 0px); overflow: hidden; user-select: none; -webkit-user-select: none; }
+#app { position: absolute; top: 0; left: 0; box-sizing: border-box; width: 100%; height: 100%; padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0; overflow: hidden; overflow: clip; user-select: none; -webkit-user-select: none; }
 #meadow { position: absolute; image-rendering: pixelated; }
 #stage, #over { position: absolute; top: 0; left: 0; width: 390px; transform-origin: 0 0; }
 
@@ -31,9 +32,9 @@ button { cursor: pointer; touch-action: manipulation; }
 .no { display: inline-flex; align-items: flex-start; }
 .no svg { overflow: visible; }
 
-/* ---------- top bar */
+/* ---------- top bar. The buttons belong in the corner of the window, however wide it is: --out is how far that is past the stage. */
 header { position: absolute; top: 14px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-header > div { display: flex; gap: 10px; pointer-events: auto; }
+header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10px; pointer-events: auto; }
 #brand, .brand { display: flex; align-items: flex-end; font-family: var(--arcade); font-size: 16px; line-height: 1; }
 [data-screen="title"] #brand, [data-screen="ride"] #brand { visibility: hidden; }
 .snd input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -136,8 +137,8 @@ header > div { display: flex; gap: 10px; pointer-events: auto; }
 #next { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-top: 14px; padding: 0 2px; color: #FFF; font-size: 16px; }
 #clock { font-variant-numeric: tabular-nums; }
 
-/* ---------- menu */
-#sheet { position: absolute; top: 76px; left: 20px; right: 20px; max-height: calc(100% - 96px); overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px; }
+/* ---------- menu, right under its button */
+#sheet { position: absolute; top: 76px; left: calc(20px + var(--out, 0px)); right: calc(20px - var(--out, 0px)); max-height: calc(100% - 96px); overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px; }
 #sheet h2 { display: flex; align-items: center; margin-bottom: 16px; font-family: var(--arcade); font-size: 14px; line-height: 1.2; }
 .back { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -14px 0 -14px -14px; padding: 0; border: 0; background: transparent; }
 .items { display: grid; gap: 12px; }

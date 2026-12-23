@@ -36,7 +36,7 @@ function soundscape(ac, out) {
   };
 
   // ---- two volume knobs: one for all the wind, one for everything else
-  const wind = gain(0.375), rest = gain(0.75);
+  const wind = gain(0.47), rest = gain(0.75);
   wind.connect(out); rest.connect(out);
 
   // ---- a little room for the notes, so they ring instead of beeping
@@ -127,8 +127,9 @@ function soundscape(ac, out) {
   }
 
   // ---- small moments
-  /* Every one is set to seem as loud as Blow. Measured with a model of human hearing (ISO 532-1), on headphones and on a phone's small speaker,
-     and checked against a plain sound-meter reading. Without this the tunes seemed about twice as loud as the wind. */
+  /* Every one was set to seem as loud as Blow. Measured with a model of human hearing (ISO 532-1), on headphones and on a phone's small speaker,
+     and checked against a plain sound-meter reading. Without this the tunes seemed about twice as loud as the wind.
+     All the wind has since been turned up until it seemed 20% louder, measured the same way. These stayed where they were. */
   const LEVEL = { tap: 1, plant: 0.45, no: 1.6, held: [0.45, 0.37, 0.33, 0.285], lost: 0.47, clue: 0.78, score: points => (points >= 100 ? 0.265 : points >= 50 ? 0.455 : 0.8) };
   /* A word becomes a seed: a soft pop. */
   function plant() {
