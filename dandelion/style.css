@@ -110,6 +110,11 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 .typing #air { visibility: hidden; }
 
 /* ---------- score */
+#plank { position: absolute; bottom: 80px; height: 81px; overflow: hidden; }
+#plank > * { animation: rise .5s steps(9) .15s backwards; }
+#plank svg { display: block; }
+#plank b { position: absolute; left: 0; right: 0; top: 6px; font-family: var(--arcade); font-weight: 400; line-height: 27px; text-align: center; color: #4A2C14; }
+@keyframes rise { from { transform: translateY(81px) } }
 #cloud { position: absolute; top: 132px; left: 15px; width: 360px; height: 162px; padding-top: 36px; text-align: center; color: var(--plum); font-family: var(--arcade); line-height: 1; }
 #cloud > svg { position: absolute; left: 0; top: 0; }
 #cloud .place { position: relative; height: 20px; margin-bottom: 17px; font-size: 11px; line-height: 20px; opacity: 0; }
@@ -199,6 +204,6 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 .flat:active { transform: translate(3px, 3px); box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .nfloat, #mark.puff svg { animation: none; }
+  .nfloat, #mark.puff svg, #plank > * { animation: none; }
   .tap { animation: none; box-shadow: 4px 4px 0 var(--ink), 2px 2px 0 6px rgba(255,205,60,.9); }
 }

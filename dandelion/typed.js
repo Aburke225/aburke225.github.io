@@ -37,7 +37,7 @@ function guess() {                                       // how many of the like
 function draw() {
   const mine = games.filter(g => g.puzzle === P.number), first = mine.filter(g => !g.again), played = first.map(replay), done = played.filter(g => g.done);
   $("#line").textContent = `${P.open} ${P.clues.slice(0, 3).map(c => c.text).join(", ")}, and ${P.clues[3].text}.`;
-  $("#answer").textContent = `Answer: ${LIKELY[P.number].split(",").map(w => w.trim()).find(w => P.words().read(w)?.fate === 4)}`;
+  $("#answer").textContent = `Answer: ${P.answer}`;
   const repeats = mine.length - first.length;
   $("#games").textContent = !mine.length ? "No one has played this one yet."
     : [first.length ? `${many(first.length, "game")}, ${done.length} finished.` : "Only repeats so far.", done.length ? `Average score: ${Math.round(done.reduce((s, g) => s + g.score, 0) / done.length)} out of 100.` : "", repeats ? `${many(repeats, "repeat")} not counted.` : ""].filter(Boolean).join(" ");

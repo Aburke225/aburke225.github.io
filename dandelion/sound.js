@@ -98,8 +98,8 @@ function soundscape(ac, out) {
     chain(noise(brown, at), low, gain(0.22), g, swell, wind);
     chain(noise(pink, at), air, airy, g);
     g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(0.17, at + 3);
-    let until = at + 3;
+    g.gain.linearRampToValueAtTime(0.17, at + 1.5);   // up to full strength in a second and a half
+    let until = at + 1.5;
     return function wander() {                        // call now and then: plans the next few seconds
       while (until < now() + 8) {
         const then = until + 2.6 + Math.random() * 3.2, k = Math.random();

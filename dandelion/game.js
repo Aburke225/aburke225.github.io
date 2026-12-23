@@ -202,7 +202,7 @@
   function go(screen) {
     game.screen = screen; app.dataset.screen = screen;
     const scoring = screen === "score";
-    show($("#result"), scoring); show($("#panel"), !scoring); show($("#prompt"), !scoring);
+    show($("#result"), scoring); show($("#panel"), !scoring); show($("#prompt"), !scoring); show($("#plank"), scoring);
     reveal();
   }
   /* The menu takes the place of whatever screen it was opened on, unless the window is wide enough for both. */
@@ -270,6 +270,8 @@
     hand("ready");
   }
 
+  /* The last message, once every clue is up: what the word was. */
+  const verdict = holds => [holds ? "held" : "blown", `${holds ? "You got it! " : ""}The word was ${PUZZLE.answer}.`];
   function gust() {
     if (game.mode !== "ready") return;
     const round = game.round, w = word(), holds = w.fate > round, season = SEASONS[(round + 1) % 4], end = round === 3;
@@ -293,6 +295,7 @@
       game.round = round + 1; lit = end ? -1 : round + 1;
       Meadow.settle(); tiles(); prompt(round + 1);
       Sound.play("clue");
+      if (end) say(...verdict(holds));
       hand(end ? "done" : holds ? "ready" : "plant");
       if (end) standing();                                 // asked for early, so it's there when the score is
     });
@@ -334,10 +337,18 @@
       const won = w.held.reduce((s, i) => s + POINTS[i], 0), seasons = w.held.map(i => SEASONS[i]);
       return `<li><span${w.label.length > 14 ? ' class="long"' : ""}>${escape(w.label)}</span><span>${seasons.map(s => seasonIcon(s, 18)).join("")}${w.gone ? icon("blown", 18, "#C22A18") : ""}<span class="sr">${seasons.length ? "held through " + seasons.join(" and ") : "held no seasons"}${w.gone ? ", then blew away" : ""}</span></span><span>+${won}</span></li>`;
     }).join("");
-    $("#tally").textContent = `Your score: ${total()} out of 100`;
+    $("#tally").textContent = `Your score: ${total()} out of 100. The word was ${PUZZLE.answer}.`;
+    hang();
     under();
     Sound.play("score", total());
     if (sheet.hidden) $("#share").focus({ preventScroll: true });
+  }
+  /* The day's word, on a wooden sign beside the flower. A winning seed's own label steps aside if the two would touch. */
+  function hang() {
+    const plank = $("#plank"), { width, html } = Signs.word(PUZZLE.answer.toUpperCase());
+    plank.innerHTML = html; plank.style.width = width + "px"; plank.style.left = Math.min(267 - width / 2, 372 - width) + "px";
+    const a = plank.getBoundingClientRect(), b = label.getBoundingClientRect(), near = 6 * scale;
+    if (!label.hidden && b.right > a.left - near && b.left < a.right + near && b.bottom > a.top - near && b.top < a.bottom) show(label, false);
   }
   /* The line under Share: how long until the next dandelion. When today's is still waiting, because this one came from the vault or midnight has passed, it's the way there instead. */
   function under() {
@@ -391,12 +402,12 @@
   const back = `<button type="button" class="back" data-page="menu" aria-label="Back to menu">${ART.svg.back}</button>`;
   const lock = `${ART.svg.lock}LOCKED`;
   const PAGES = {
-    menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]]), ["vault", "The vault"]].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${ART.svg.arrow}</button></li>`).join("")}</ul>
+    menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]]), ["vault", "The Vault"]].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${ART.svg.arrow}</button></li>`).join("")}</ul>
       ${window.claude ? '<div class="host"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>' : ""}`,
     how: () => `<h2>${back}HOW TO PLAY</h2><ul class="steps">${steps(24)}</ul><p class="note">Holding on is worth more each season. A perfect game is 100.</p>
       <ul class="worth">${SEASONS.map((s, i) => `<li>${seasonIcon(s, 18)}<span>${title(s)}</span><b>+${POINTS[i]}</b></li>`).join("")}</ul>${Save.live ? '<p class="fine">While we’re testing, your words and score are saved. Nothing about you is.</p>' : ""}`,
     faq: () => `<h2>${back}FAQ</h2><div class="faq">${[
-      ["Does everyone get the same prompt?", "Yes, and there’s a new one every day. Past ones are in the vault, at the bottom of the menu."],
+      ["Does everyone get the same prompt?", "Yes, and there’s a new one every day. Past ones are in the Vault, at the bottom of the menu."],
       ["Who decides if my word fits?", "Each prompt comes with its own word list. If it’s a close call, your seed holds on."],
       ["What if my word isn’t on the list?", "It costs you nothing. Just try another one."],
       ["Is there a timer?", "No. Take as long as you like."],
@@ -534,7 +545,7 @@
       lit = g.round > 3 ? -1 : g.round;
       go("round"); tiles(); prompt(g.round); name();
       if (g.screen === "score") { game.mode = "done"; finish(); }
-      else { hand(g.mode); say(w?.gone === g.round ? "blown" : g.round ? "held" : "sprout", w?.gone === g.round ? "Your seed blew away." : g.round ? "Your seed held on!" : w ? "Your seed is planted." : "Pick a word to plant."); }
+      else { hand(g.mode); say(...(g.mode === "done" ? verdict(!w.gone) : w?.gone === g.round ? ["blown", "Your seed blew away."] : g.round ? ["held", "Your seed held on!"] : ["sprout", w ? "Your seed is planted." : "Pick a word to plant."])); }
     }
     requestAnimationFrame(ms => { before = ms; frame(ms); });
   }
