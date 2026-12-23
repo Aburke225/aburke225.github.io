@@ -390,15 +390,6 @@ const Meadow = (() => {
     });
   }
 
-  let lift = 0, lifting = null;                          // the camera tips down for the score, which raises the hills
-  function raise(px, done) { lifting = { from: lift, to: Math.round(px / 3), t0: t, done }; }
-  function moveLift() {
-    if (!lifting) return;
-    const k = still.matches ? 1 : Math.min(1, (t - lifting.t0) / 0.55);
-    lift = lifting.from + (lifting.to - lifting.from) * ease(k, 0, 1);
-    if (k >= 1) { const { done } = lifting; lifting = null; done?.(); }
-  }
-
   /* The color of the very top of the sky, for the part of the screen only the browser can paint. It turns as the next season blows past the middle. */
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   function sky() {
@@ -412,12 +403,12 @@ const Meadow = (() => {
     const dt = now - last;
     last = t = now;
     windAt = mod(windAt + (still.matches ? 0 : dt / (gust && gustStep() < 34 ? 2.6 : 6)), 1000);
-    moveCamera(); moveLift();
+    moveCamera();
     if (landing && t - landing.t0 > 4 / 12) { landing = null; if (flower.mine) delete flower.mine.hidden; touchHead(); }
     while (layers.length > 1 && layers.some((L, i) => i && !edge(L))) layers = layers.slice(layers.findLastIndex((L, i) => i && !edge(L))).map((L, i) => (i ? L : { s: L.s }));
 
     // whole pixels go into the drawing, the leftover fraction moves the canvas itself, so the ride is smooth
-    const camX = Math.floor(cam.x), b = cam.b + lift, fb = Math.floor(b), top = view.ch - 1 - fb - TALL, home = view.left - camX + WIDE * HOME;
+    const camX = Math.floor(cam.x), b = cam.b, fb = Math.floor(b), top = view.ch - 1 - fb - TALL, home = view.left - camX + WIDE * HOME;
     canvas.style.transform = `translate(${-(cam.x - camX) * view.u}px, ${-(b - fb) * view.u}px)`;
     layers.forEach((L, i) => {
       const e = i ? edge(L) : null;
@@ -478,8 +469,10 @@ const Meadow = (() => {
 
   return {
     number(n) { for (const s in sign) numberOn(sign[s].getContext("2d"), n); },
-    frame, resize, reset, spot, plant, blow, settle, sweep, stand, startRide, raise, photo, postcard,
+    frame, resize, reset, spot, plant, blow, settle, sweep, stand, startRide, photo, postcard,
     get season() { return season(); },
+    /* The season at the middle of the screen, where the buttons are. A new one counts once its edge has blown past. */
+    get here() { return layers.findLast((L, i) => { const e = i ? edge(L) : null; return !e || e.x > view.cw / 2; }).s; },
     get sky() { return sky(); },
     get sweeping() { return layers.length > 1; },
     /* How far the title's words have ridden, in stage pixels. */
@@ -489,7 +482,7 @@ const Meadow = (() => {
     get lost() { const f = gust?.flyers.find(q => q.mine); if (!f) return null; const [x, y] = flight(f.go, f.i, gustStep()); return [x * 3, y * 3]; },
     get step() { return gust ? gustStep() : 0; },
     get landed() { return !landing; },
-    home() { onTitle = true; ride = null; resting = 0; lift = 0; lifting = null; cam.x = 0; cam.b = TITLE_B; reset(); },
+    home() { onTitle = true; ride = null; resting = 0; cam.x = 0; cam.b = TITLE_B; reset(); },
     arrive(s) { onTitle = false; ride = null; cam.x = WIDE * HOME; cam.b = ROUND_B; stand(s); },
     flower, touchHead,
   };

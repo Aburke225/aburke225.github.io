@@ -86,10 +86,7 @@
     const shorten = Math.ceil(Math.max(0, 766 - H / scale) / 3);
     $("#logo").style.transform = `translateY(${shorten * 3}px)`;
     Meadow.resize({ u: 3 * scale, stageLeft: x, width: W, height: H + drop, below, shorten });
-    if (game.screen === "score") Meadow.raise(lift(), null);
   }
-  /* On the score screen the hills rise to make room for the words, as far as the cloud above allows. */
-  const lift = () => Math.max(0, Math.min(80, tallStage - 764));
 
   /* Behind an iPhone's clock, and anywhere else the page can't reach, the browser fills the screen with one color. It's kept the color of the sky,
      turning with the seasons, and dimmed like the rest while the share card is up. */
@@ -122,7 +119,9 @@
   function say(mark, text) {
     $("#mark").innerHTML = MARKS[mark]();
     $("#mark").className = mark === "wind" || mark === "blown" ? "puff" : "";
-    $("#says").textContent = text;
+    const says = $("#says"), lines = () => $("#banner").offsetHeight > 44;
+    says.style.fontSize = ""; says.textContent = text;
+    if (lines()) { says.style.fontSize = "16px"; if (lines()) says.style.fontSize = ""; }   // a message that's a hair too long for one line is set a little smaller
   }
 
   /* What the player can do right now: plant a word, blow, or nothing while the wind is up. */
@@ -202,7 +201,7 @@
   function go(screen) {
     game.screen = screen; app.dataset.screen = screen;
     const scoring = screen === "score";
-    show($("#result"), scoring); show($("#panel"), !scoring); show($("#prompt"), !scoring); show($("#plank"), scoring);
+    show($("#result"), scoring); show($("#panel"), !scoring); show($("#prompt"), !scoring); show($("#plank"), scoring && !!word()?.gone);
     reveal();
   }
   /* The menu takes the place of whatever screen it was opened on, unless the window is wide enough for both. */
@@ -271,7 +270,7 @@
   }
 
   /* The last message, once every clue is up: what the word was. */
-  const verdict = holds => [holds ? "held" : "blown", `${holds ? "You got it! " : ""}The word was ${PUZZLE.answer}.`];
+  const verdict = holds => [holds ? "held" : "blown", `${holds ? "You got it! " : ""}The word was ${PUZZLE.answer.toUpperCase()}.`];
   function gust() {
     if (game.mode !== "ready") return;
     const round = game.round, w = word(), holds = w.fate > round, season = SEASONS[(round + 1) % 4], end = round === 3;
@@ -293,7 +292,7 @@
     });
     at(CLUE_AT, () => {
       game.round = round + 1; lit = end ? -1 : round + 1;
-      Meadow.settle(); tiles(); prompt(round + 1);
+      Meadow.settle(); tiles(); prompt(round + 1); name();   // name: on a very wide screen a lost seed may not have reached the edge yet, and its word has to go too
       Sound.play("clue");
       if (end) say(...verdict(holds));
       hand(end ? "done" : holds ? "ready" : "plant");
@@ -320,11 +319,10 @@
     game.mode = "";
     Sound.play("tap");
     show($("#panel"), false); show($("#prompt"), false);
-    Meadow.raise(lift(), results);
+    at(still.matches ? 0 : 0.2, results);
   }
   function results() {
     go("score"); tiles(); name();
-    $("#air").style.bottom = 144 + lift() + "px";
     const now = game, place = $("#cloud .place");
     place.className = "place"; place.textContent = "";
     standing().then(line => {
@@ -338,17 +336,15 @@
       return `<li><span${w.label.length > 14 ? ' class="long"' : ""}>${escape(w.label)}</span><span>${seasons.map(s => seasonIcon(s, 18)).join("")}${w.gone ? icon("blown", 18, "#C22A18") : ""}<span class="sr">${seasons.length ? "held through " + seasons.join(" and ") : "held no seasons"}${w.gone ? ", then blew away" : ""}</span></span><span>+${won}</span></li>`;
     }).join("");
     $("#tally").textContent = `Your score: ${total()} out of 100. The word was ${PUZZLE.answer}.`;
-    hang();
+    if (word()?.gone) hang();
     under();
     Sound.play("score", total());
     if (sheet.hidden) $("#share").focus({ preventScroll: true });
   }
-  /* The day's word, on a wooden sign beside the flower. A winning seed's own label steps aside if the two would touch. */
+  /* The day's word, on a wooden sign beside the bare flower. Only for those who didn't get it: a seed that held already says it. */
   function hang() {
     const plank = $("#plank"), { width, html } = Signs.word(PUZZLE.answer.toUpperCase());
     plank.innerHTML = html; plank.style.width = width + "px"; plank.style.left = Math.min(267 - width / 2, 372 - width) + "px";
-    const a = plank.getBoundingClientRect(), b = label.getBoundingClientRect(), near = 6 * scale;
-    if (!label.hidden && b.right > a.left - near && b.left < a.right + near && b.bottom > a.top - near && b.top < a.bottom) show(label, false);
   }
   /* The line under Share: how long until the next dandelion. When today's is still waiting, because this one came from the vault or midnight has passed, it's the way there instead. */
   function under() {
@@ -514,7 +510,7 @@
     before = ms; clock += dt;
     for (let due; (due = later.filter(j => j.when <= clock).sort((a, b) => a.when - b.when)[0]); ) { later.splice(later.indexOf(due), 1); due.job(); }
     if (game.screen === "title" && clock > nextSeason && !still.matches) { nextSeason += 8; Meadow.sweep(SEASONS[(SEASONS.indexOf(Meadow.season) + 1) % 4], "title"); if (Sound.running) Sound.play("turn"); }
-    Meadow.frame(clock); paintEdges();
+    Meadow.frame(clock); paintEdges(); app.classList.toggle("snow", Meadow.here === "winter");
     if (game.screen === "ride") { const [x, y] = Meadow.travel; $("#title").style.transform = `translate3d(${x}px, ${y}px, 0)`; }
     if (Meadow.landed !== landed) { landed = Meadow.landed; name(); }
     const gone = Meadow.lost, [x, y] = gone || Meadow.sway;

@@ -89,6 +89,7 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 #plant button { flex: none; padding: 0 18px; }
 #blow, #share { display: block; width: 100%; margin-top: 16px; }
 #blow:disabled { border-color: rgba(43, 33, 24, .5); background: rgba(255, 246, 214, .35); box-shadow: none; transform: none; cursor: default; }   /* like a season still to come */
+.snow #blow:disabled { border-color: rgba(43, 33, 24, .42); background: #BCC8E2; color: rgba(43, 33, 24, .6); }   /* see-through on snow looks like a white button, so in winter it's icy instead */
 
 /* The button glows in a slow golden pulse when it's the only thing left to do. */
 .tap { animation: tap 1.5s steps(1) infinite; }
