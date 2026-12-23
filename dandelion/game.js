@@ -391,39 +391,46 @@
   const back = `<button type="button" class="back" data-page="menu" aria-label="Back to menu">${ART.svg.back}</button>`;
   const lock = `${ART.svg.lock}LOCKED`;
   const PAGES = {
-    menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]])].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${ART.svg.arrow}</button></li>`).join("")}</ul>
+    menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]]), ["vault", "The vault"]].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${ART.svg.arrow}</button></li>`).join("")}</ul>
       ${window.claude ? '<div class="host"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>' : ""}`,
     how: () => `<h2>${back}HOW TO PLAY</h2><ul class="steps">${steps(24)}</ul><p class="note">Holding on is worth more each season. A perfect game is 100.</p>
       <ul class="worth">${SEASONS.map((s, i) => `<li>${seasonIcon(s, 18)}<span>${title(s)}</span><b>+${POINTS[i]}</b></li>`).join("")}</ul>${Save.live ? '<p class="fine">While we’re testing, your words and score are saved. Nothing about you is.</p>' : ""}`,
     faq: () => `<h2>${back}FAQ</h2><div class="faq">${[
-      ["Does everyone get the same prompt?", "Yes, and there’s a new one every day."],
+      ["Does everyone get the same prompt?", "Yes, and there’s a new one every day. Past ones are in the vault, at the bottom of the menu."],
       ["Who decides if my word fits?", "Each prompt comes with its own word list. If it’s a close call, your seed holds on."],
       ["What if my word isn’t on the list?", "It costs you nothing. Just try another one."],
       ["Is there a timer?", "No. Take as long as you like."],
       ["What does “Top 10% of players” mean?", "It’s how your score compares with everyone else’s first try at the same dandelion. Until 20 people have finished it, practice players we made up fill in."],
       ...(Save.live ? [["What gets saved?", "While we’re testing, the words you type, so the word lists get better, and your score, so others can see how they compare. Nothing about you is saved."]] : []),
     ].map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join("")}</div>`,
+    vault: () => `<h2>${back}THE VAULT</h2>${Vault.html(ART.svg.arrow, ART.svg.back)}`,
     puzzles: () => `<h2>${back}PUZZLES</h2><ul class="items week">${PUZZLES.map(p => `<li><button type="button" data-puzzle="${p.number}"${p === PUZZLE ? ' aria-current="true"' : ""}><span>${p.number}</span>${p.open}${ART.svg.arrow}</button></li>`).join("")}</ul>`,
     skins: () => `<h2>${back}SKINS</h2><ul class="skins"><li class="on"><img src="skin-meadow.png" alt=""><div>Meadow<small>IN USE</small></div></li>
       <li><img src="skin-neon.png" alt=""><div>Neon arcade<small>${lock}</small></div></li><li><img src="skin-sketch.png" alt=""><div>Sketchbook<small>${lock}</small></div></li></ul>`,
   };
   function page(p) {
     sheet.innerHTML = PAGES[p](); sheet.scrollTop = 0; sheet.setAttribute("aria-label", title(p));
+    for (const c of sheet.querySelectorAll("canvas[data-season]")) Meadow.postcard(c, c.dataset.season);
   }
   const aside = e => { const path = e.composedPath(); if (!path.includes(sheet) && !path.includes($("header"))) openMenu(false); };   // a click anywhere else closes it
   function openMenu(on) {
     const lost = document.activeElement === document.body || sheet.contains(document.activeElement);
     show(sheet, on); reveal(); app.onclick = on ? aside : null;
     menu.innerHTML = on ? ART.svg.cross : ART.svg.bars; menu.setAttribute("aria-label", on ? "Close menu" : "Menu"); menu.setAttribute("aria-expanded", on);
-    if (on) page("menu"); else if (lost) menu.focus({ preventScroll: true });
+    if (on) { Vault.reset(); page("menu"); } else if (lost) menu.focus({ preventScroll: true });
   }
   menu.innerHTML = ART.svg.bars;
   menu.onclick = () => { Sound.wake(); Sound.play("tap"); openMenu(sheet.hidden); };
   sheet.onclick = e => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.puzzle) { Sound.play("tap"); choose(PUZZLES.find(p => p.number === +b.dataset.puzzle)); openMenu(false); opening(); }
-    else { Sound.play("tap"); page(b.dataset.page); sheet.querySelector("button")?.focus({ preventScroll: true }); }
+    Sound.play("tap");
+    if (b.dataset.puzzle) {
+      const p = PUZZLES.find(p => p.number === +b.dataset.puzzle);
+      openMenu(false);
+      if (p !== PUZZLE || !b.closest(".today")) visit(p);                 // today's square goes back to a game that's under way
+    } else if (b.dataset.turn) { Vault.turn(+b.dataset.turn); page("vault"); (sheet.querySelector(`[data-turn="${b.dataset.turn}"]`) ?? sheet.querySelector("button")).focus({ preventScroll: true }); }
+    else { page(b.dataset.page); sheet.querySelector("button")?.focus({ preventScroll: true }); }
   };
   function setSound(on) { Sound.set(on); $("#sound").checked = on; if (on) Sound.play("tap"); }
   $("#sound").checked = Sound.on;

@@ -158,6 +158,26 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 .skins small { display: flex; align-items: center; gap: 8px; font-family: var(--arcade); font-size: 10px; line-height: 1; color: var(--brown); }
 .skins .on small { color: #2F6B2A; }
 
+/* ---------- the vault, a calendar on the wall */
+.calendar { position: relative; margin-top: 26px; border: 3px solid var(--ink); background: #FFF; box-shadow: 4px 4px 0 var(--ink); }
+.calendar::before { content: ""; position: absolute; z-index: 1; left: 11px; right: 11px; top: -12px; height: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='16' viewBox='0 0 10 8' shape-rendering='crispEdges'%3E%3Cpath fill='%232B2118' d='M4 0h2v8h-2z'/%3E%3Cpath fill='%232B2118' d='M3 1h4v6h-4z'/%3E%3Cpath fill='%23FFFFFF' d='M4 1h1v6h-1z'/%3E%3Cpath fill='%23BFB59C' d='M5 1h1v6h-1z'/%3E%3C/svg%3E"); }
+.calendar canvas { display: block; width: 302px; height: 136px; image-rendering: pixelated; }
+.month { display: flex; align-items: center; justify-content: space-between; height: 42px; border-top: 3px solid var(--ink); }
+.month h3 { font-family: var(--arcade); font-size: 12px; line-height: 1; }
+.month > :not(h3) { display: flex; align-items: center; justify-content: center; width: 44px; height: 39px; padding: 0; border: 0; background: transparent; }
+.month svg { margin: 0 !important; }
+.calendar table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.calendar th { height: 20px; padding: 0; background: var(--ink); color: var(--paper); font-family: var(--arcade); font-size: 8px; font-weight: 400; line-height: 1; }
+.calendar td { position: relative; height: 48px; padding: 0; border: 2px solid #EADFC0; }
+.calendar tr > :first-child { border-left: 0; } .calendar tr > :last-child { border-right: 0; } .calendar tr:last-child > td { border-bottom: 0; }
+.calendar td i { position: absolute; top: 4px; left: 4px; font-family: var(--arcade); font-size: 8px; font-style: normal; line-height: 1; color: #9A8A66; }
+.calendar td button { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 1px; border: 0; background: transparent; }
+.hung i, .today i { color: var(--ink) !important; }
+.hung.spring { background: #FFF0B5; } .hung.summer { background: #D3EFFA; } .hung.fall { background: #FCDDB4; } .hung.winter { background: #CDD8F2; }   /* the season's own sky, lighter */
+.hung button:active svg { transform: translateY(1px); }
+.today { background: var(--gold); }
+.calendar td button:focus-visible { z-index: 1; outline-offset: -1px; }
+
 /* ---------- share */
 #dim { position: absolute; inset: 0; background: rgba(43, 33, 24, .55); }
 #over { height: 100%; }

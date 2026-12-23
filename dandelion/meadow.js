@@ -460,12 +460,20 @@ const Meadow = (() => {
     g.drawImage(art, 3, -3);
   }
 
-  /* The picture on top of the vault's calendar: the hills in any season. from: the first row of the scenery to show. */
-  function postcard(c, s, from = 36) {
-    const g = c.getContext("2d");
+  /* The picture on top of the vault's calendar: the meadow in any season, with the flower in full bloom and a little of whatever is falling. */
+  function postcard(c, s, at = c.width / 2, from = 14) {
+    const g = c.getContext("2d"), home = Math.round(at) - CX, head = paint(headPixels({ others: new Set(), mine: null, packed: true }, s));
     g.fillStyle = ART.sky[s]; g.fillRect(0, 0, c.width, c.height);
-    if (s === "summer") g.drawImage(sun, 0, -from);
-    for (const layer of [land, ...(strewn[s] ? [strewn] : []), planted]) g.drawImage(layer[s][1], 0, -from);
+    for (let k = -1; k <= 1; k++) {
+      const x = home + WIDE * k, odd = mod(k + 1, 2);
+      g.drawImage(land[s][odd], x, -from);
+      if (s === "summer" && !k) g.drawImage(sun, x, 5 - from);
+      if (k) { if (strewn[s]) g.drawImage(strewn[s][odd], x, -from); g.drawImage(dressing[s], x, -from - TITLE_TOP); }
+      else g.drawImage(planted[s][odd], x, -from);
+    }
+    for (let y = 46; y < 80; y++) for (const [sx, col] of STEM) { g.fillStyle = col; g.fillRect(home + sx, y - from, 1, 1); }
+    g.drawImage(head, home, -from);
+    for (const [n, , px, x, y, color] of ART.drift[s] ?? []) { g.fillStyle = color; for (const [qx, qy] of px) g.fillRect(mod(home + x + n * 47, c.width) + qx, mod(y + n * 23, c.height) + qy, 1, 1); }
   }
 
   return {
