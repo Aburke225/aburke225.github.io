@@ -291,16 +291,18 @@
     });
   }
 
-  /* "Top 12% of players": where a score lands among everyone who has finished this puzzle on their first try. Ties count half.
-     Until 20 people have, practice players fill the empty places, so the first ones have someone to be compared with. */
-  function top(score, made, real) {
+  /* The line over the score: where it lands among everyone who has finished this puzzle on their first try.
+     "Top 12% of players" in the top half, where ties count half. Below that "Top 93%" would read like praise, so it's "Beat 40% of players", and under a quarter just a kind word.
+     Until 20 people have finished, practice players fill the empty places, so the first ones have someone to be compared with. */
+  function compare(score, made, real) {
     const fill = Math.max(0, 1 - real.players / made.length), those = test => fill * made.filter(p => test(p[1])).length;
     const ahead = real.better + those(s => s > score), level = real.same + those(s => s === score), all = real.players + fill * made.length;
-    return Math.min(99, Math.max(1, Math.round(100 * (ahead + (level + 1) / 2) / (all + 1))));
+    const top = Math.round(100 * (ahead + (level + 1) / 2) / (all + 1)), beat = Math.round(100 * (all - ahead - level) / all);
+    return top <= 50 ? `Top ${Math.max(1, top)}% of players` : beat >= 25 ? `Beat ${beat}% of players` : "The wind won today";
   }
   function standing() {
     const score = total(), made = PRACTICE[PUZZLE.number];
-    return (game.standing ??= Save.others(score).then(real => real && top(score, made, real)));
+    return (game.standing ??= Save.others(score).then(real => real && compare(score, made, real)));
   }
 
   function finish() {
@@ -315,10 +317,10 @@
     $("#air").style.bottom = 144 + lift() + "px";
     const now = game, place = $("#cloud .place");
     place.className = "place"; place.textContent = "";
-    standing().then(top => {
+    standing().then(line => {
       if (game !== now) return;
-      if (top) place.textContent = `Top ${top}% of players`; else place.innerHTML = number(2);   // the day's number, when there's no telling
-      place.classList.add(top ? "known" : "day");
+      if (line) place.textContent = line; else place.innerHTML = number(2);                      // the day's number, when there's no telling
+      place.classList.add(line ? "known" : "day");
     });
     $("#cloud .points").innerHTML = `${total()}<span>/100</span>`;
     $("#words").innerHTML = game.words.map(w => {
@@ -328,7 +330,8 @@
     $("#tally").textContent = `Your score: ${total()} out of 100`;
     if (Save.live) {
       const left = PUZZLES.filter(p => !Save.played().includes(p.number)).length;
-      $("#next > span").textContent = left ? `${left} more to try` : `That’s all ${PUZZLES.length}. Thank you!`;
+      const many = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][left - 1] ?? left;   // spelled out, because a 5 looks like an S in this font
+      $("#next > span").textContent = left ? `${many} more to try` : `That’s all ${PUZZLES.length}. Thank you!`;
       $("#again").textContent = left ? "NEXT PUZZLE" : "PLAY AGAIN";
     }
     Sound.play("score", total());
