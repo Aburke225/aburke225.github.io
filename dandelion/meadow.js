@@ -460,9 +460,17 @@ const Meadow = (() => {
     g.drawImage(art, 3, -3);
   }
 
+  /* The picture on top of the vault's calendar: the hills in any season. from: the first row of the scenery to show. */
+  function postcard(c, s, from = 36) {
+    const g = c.getContext("2d");
+    g.fillStyle = ART.sky[s]; g.fillRect(0, 0, c.width, c.height);
+    if (s === "summer") g.drawImage(sun, 0, -from);
+    for (const layer of [land, ...(strewn[s] ? [strewn] : []), planted]) g.drawImage(layer[s][1], 0, -from);
+  }
+
   return {
     number(n) { for (const s in sign) numberOn(sign[s].getContext("2d"), n); },
-    frame, resize, reset, spot, plant, blow, settle, sweep, stand, startRide, raise, photo,
+    frame, resize, reset, spot, plant, blow, settle, sweep, stand, startRide, raise, photo, postcard,
     get season() { return season(); },
     get sky() { return sky(); },
     get sweeping() { return layers.length > 1; },

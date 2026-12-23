@@ -7,10 +7,10 @@ var Today = (function () {
     var days = (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - START) / 864e5, all = LAST - FIRST + 1;
     return FIRST + (days % all + all) % all;
   }
-  /* Tells you when the day turns, even if the page was asleep or left open overnight. */
+  /* Tells you when the day turns, and which number it was before, even if the page was asleep or left open overnight. */
   function turns(tell) {
     var was = number();
-    function look() { var n = number(); if (n !== was) { was = n; tell(n); } }
+    function look() { var n = number(); if (n !== was) { var before = was; was = n; tell(n, before); } }
     setInterval(look, 20000);
     document.addEventListener("visibilitychange", look);
     addEventListener("pageshow", look);

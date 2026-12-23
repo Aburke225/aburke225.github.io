@@ -41,7 +41,6 @@
   const STEPS = [["sprout", "Plant a word that fits the prompt.", "#FFF"], ["blown", "Hit Blow. Each season makes the prompt more specific.", "#FFD23F", "#2B2118"],
     ["held", "If your word still fits, your seed holds on and you score.", "#FFF"], ["blown", "If not, it blows away and you plant a new word that fits.", "#E8452C"]];
   const steps = size => STEPS.map(([k, text, bg, c]) => `<li><span style="background:${bg}">${icon(k, size, c)}</span><span>${text}</span></li>`).join("");
-  $("#howto .steps").innerHTML = steps(16) + (Save.live ? '<li class="fine">While we’re testing, your words and score are saved. Nothing about you is.</li>' : "");
 
   // ---------- fitting the screen
   const root = document.documentElement;
@@ -134,7 +133,6 @@
     show(blow, !planting);
     blow.textContent = mode === "done" ? "SEE SCORE" : "BLOW";
     blow.classList.toggle("tap", mode === "ready" || mode === "done");
-    blow.classList.toggle("pressed", mode === "gust");
     blow.disabled = mode === "gust";
     if (planting) {
       input.value = "";
@@ -220,20 +218,24 @@
     try { sessionStorage.setItem("dandelion-puzzle", p.number); } catch {}
   }
   const todays = () => PUZZLES.find(p => p.number === Today.number()) ?? PUZZLES[0];
-  Today.turns(() => { if (game.screen === "title") choose(todays()); });   // a title left open past midnight turns to the new day's
+  const visit = p => { choose(p); opening(); $("#wish").focus({ preventScroll: true }); };
+  Today.turns((now, before) => {                         // a title left open past midnight turns to the new day's, and the vault gets a new sign
+    if (game.screen === "title" && PUZZLE.number === before) choose(todays());
+    if (!sheet.hidden && $("#sheet .calendar")) page("vault");
+  });
 
   let nextSeason = 0;                                    // the title drifts through the year
   function opening() {
     later = []; game = fresh(); lit = 0; letters = null; show(pop, false);
     Meadow.home(); Meadow.stand("spring");
-    $("#title").style.transform = ""; $("#wish").classList.remove("pressed"); $("#howto").open = false;
+    $("#title").style.transform = ""; $("#wish").classList.remove("pressed");
     go("title");
     nextSeason = clock + 6.4;
   }
   function wish() {
     if (game.screen !== "title") return;
     Sound.wake(); Sound.play("tap");
-    $("#wish").classList.add("pressed"); $("#howto").open = false;
+    $("#wish").classList.add("pressed");
     go("ride");
     at(0.2, () => { Sound.play("gust"); Meadow.startRide(land); });
   }
@@ -333,19 +335,14 @@
       return `<li><span${w.label.length > 14 ? ' class="long"' : ""}>${escape(w.label)}</span><span>${seasons.map(s => seasonIcon(s, 18)).join("")}${w.gone ? icon("blown", 18, "#C22A18") : ""}<span class="sr">${seasons.length ? "held through " + seasons.join(" and ") : "held no seasons"}${w.gone ? ", then blew away" : ""}</span></span><span>+${won}</span></li>`;
     }).join("");
     $("#tally").textContent = `Your score: ${total()} out of 100`;
-    if (Save.live) {
-      const left = PUZZLES.filter(p => !Save.played().includes(p.number)).length;
-      const many = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][left - 1] ?? left;   // spelled out, because a 5 looks like an S in this font
-      $("#next > span").textContent = left ? `${many} more to try` : `That’s all ${PUZZLES.length}. Thank you!`;
-      $("#again").textContent = left ? "NEXT PUZZLE" : "PLAY AGAIN";
-    }
+    under();
     Sound.play("score", total());
     if (sheet.hidden) $("#share").focus({ preventScroll: true });
   }
-  /* The next puzzle along. For friends, the next one they haven't played yet. */
-  function nextPuzzle() {
-    const i = PUZZLES.indexOf(PUZZLE), after = [...PUZZLES.slice(i + 1), ...PUZZLES.slice(0, i + 1)];
-    return (Save.live && after.find(p => !Save.played().includes(p.number))) || after[0];
+  /* The line under Share: how long until the next dandelion. When today's is still waiting, because this one came from the vault or midnight has passed, it's the way there instead. */
+  function under() {
+    const waiting = PUZZLE !== todays() && !Save.played().includes(todays().number);
+    show($("#wait"), !waiting); show($("#again"), waiting);
   }
   const escape = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -397,9 +394,9 @@
     menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]])].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${ART.svg.arrow}</button></li>`).join("")}</ul>
       ${window.claude ? '<div class="host"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>' : ""}`,
     how: () => `<h2>${back}HOW TO PLAY</h2><ul class="steps">${steps(24)}</ul><p class="note">Holding on is worth more each season. A perfect game is 100.</p>
-      <ul class="worth">${SEASONS.map((s, i) => `<li>${seasonIcon(s, 18)}<span>${title(s)}</span><b>+${POINTS[i]}</b></li>`).join("")}</ul>`,
+      <ul class="worth">${SEASONS.map((s, i) => `<li>${seasonIcon(s, 18)}<span>${title(s)}</span><b>+${POINTS[i]}</b></li>`).join("")}</ul>${Save.live ? '<p class="fine">While we’re testing, your words and score are saved. Nothing about you is.</p>' : ""}`,
     faq: () => `<h2>${back}FAQ</h2><div class="faq">${[
-      ["Does everyone get the same prompt?", Save.live ? "Yes, and there’s a new one every day. While we’re testing, you can play the others too, once you finish today’s." : "Yes. It’s the same dandelion for everyone, every day."],
+      ["Does everyone get the same prompt?", "Yes, and there’s a new one every day."],
       ["Who decides if my word fits?", "Each prompt comes with its own word list. If it’s a close call, your seed holds on."],
       ["What if my word isn’t on the list?", "It costs you nothing. Just try another one."],
       ["Is there a timer?", "No. Take as long as you like."],
@@ -434,13 +431,12 @@
 
   // ---------- taps and keys
   $("#wish").onclick = wish;
-  $("#howto").addEventListener("toggle", () => { if (game.screen === "title") { Sound.wake(); Sound.play("tap"); } });
   const form = $("#plant"), planter = $("#plant button"), enter = () => { Sound.wake(); plant(input.value); };
   form.onsubmit = e => { e.preventDefault(); enter(); };
   planter.onmousedown = e => e.preventDefault();         // tapping Plant leaves the keyboard up, so the word can still be fixed if it isn't on the list
   blow.onclick = () => (game.mode === "done" ? finish() : gust());
   $("#share").onclick = openShare;
-  $("#again").onclick = () => { Sound.play("tap"); choose(nextPuzzle()); opening(); $("#wish").focus({ preventScroll: true }); };
+  $("#again").onclick = () => { Sound.play("tap"); visit(todays()); };
   addEventListener("keydown", e => { if (e.key === "Escape") { if (!over.hidden) closeShare(); else if (!sheet.hidden) openMenu(false); } });
   /* An iPhone's keyboard covers the page instead of pushing it up, and Safari would slide the page until the text box is in the middle of what's left.
      So the game puts the cursor in the box itself, which Safari leaves alone, and moves the page only as far as the box needs to sit just above the keyboard.
@@ -493,7 +489,7 @@
   function countdown() {
     const now = new Date(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((midnight - now) / 1000));
     const text = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`, el = $("#clock");
-    if (el && el.textContent !== text) el.textContent = text;
+    if (el && el.textContent !== text) { el.textContent = text; under(); }
   }
   function frame(ms) {
     const dt = Math.min(0.1, (ms - before) / 1000 || 0) * debug.speed;

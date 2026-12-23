@@ -51,19 +51,10 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 @keyframes nfloat { 0% { transform: translate(0, 0) } 25% { transform: translate(2px, -4px) } 50% { transform: translate(4px, -6px) } 75% { transform: translate(2px, -2px) } }
 #start { position: absolute; left: 16px; right: 16px; bottom: 28px; }
 .big { width: 100%; height: 60px; border: 3px solid var(--ink); background: var(--gold); box-shadow: 4px 4px 0 var(--ink); font-family: var(--arcade); font-size: 16px; }
-#howto { position: absolute; left: 0; right: 0; bottom: 60px; pointer-events: none; }
-#howto summary { display: flex; align-items: center; min-height: 44px; width: max-content; margin-left: auto; cursor: pointer; list-style: none; pointer-events: auto; }
-#howto summary::-webkit-details-marker { display: none; }
-#howto summary span { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--ink); color: var(--paper); font-family: var(--arcade); font-size: 10px; line-height: 1; }
-#howto[open] .tri { transform: rotate(90deg); }
-#howto .steps { position: absolute; left: 0; right: 4px; bottom: 44px; padding: 13px; background: var(--paper); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); pointer-events: auto; }
 .steps { display: grid; gap: 14px; }
 .steps li { display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 1.3; }
 .steps li > span:first-child { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 3px solid var(--ink); background: #FFF; }
-.steps.small { gap: 9px; }
-.steps .fine { margin-top: 2px; padding-top: 9px; border-top: 2px solid var(--ink); font-size: 14px; }
-.steps.small li { gap: 10px; font-size: 16px; line-height: 1.25; }
-.steps.small li > span:first-child { width: 30px; height: 30px; }
+.steps + .note + .worth + .fine { margin-top: 18px; padding-top: 12px; border-top: 2px solid var(--ink); font-size: 15px; line-height: 1.3; }
 
 /* ---------- rounds */
 #round { position: absolute; inset: 0; pointer-events: none; }
@@ -97,6 +88,7 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 #plant input:focus { outline: 3px solid #F2C230; outline-offset: -6px; }
 #plant button { flex: none; padding: 0 18px; }
 #blow, #share { display: block; width: 100%; margin-top: 16px; }
+#blow:disabled { border-color: rgba(43, 33, 24, .5); background: rgba(255, 246, 214, .35); box-shadow: none; transform: none; cursor: default; }   /* like a season still to come */
 
 /* The button glows in a slow golden pulse when it's the only thing left to do. */
 .tap { animation: tap 1.5s steps(1) infinite; }
@@ -134,8 +126,8 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 #words li svg { flex: none; }
 #words li > :last-child { margin-left: auto; }
 #share { margin-top: 14px; }
-#next { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-top: 14px; padding: 0 2px; color: #FFF; font-size: 16px; }
-#clock { font-variant-numeric: tabular-nums; }
+#next { display: flex; align-items: center; justify-content: center; height: 44px; margin-top: 14px; color: #FFF; font-size: 16px; }
+#clock { margin-left: 4px; font-family: var(--arcade); font-size: 12px; }   /* the other font's 5 looks like an S */
 
 /* ---------- menu, right under its button */
 #sheet { position: absolute; top: 76px; left: calc(20px + var(--out, 0px)); right: calc(20px - var(--out, 0px)); max-height: calc(100% - 96px); overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px; }

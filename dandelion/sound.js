@@ -62,7 +62,8 @@ function soundscape(ac, out) {
   }
 
   // ---- wind: a quiet one that is always there, and a whistle that comes only when a season changes
-  const WIND = { q: 13, over: 0.14, gain: 5.2, pure: 0.018, title: 0.12, blow: 0.46, swell: 4 };
+  // calm: how strong the constant wind is. swell: how strong it gets as a season changes. Apart, so either can be turned up without the other
+  const WIND = { q: 13, over: 0.14, gain: 5.2, pure: 0.018, title: 0.12, blow: 0.46, calm: 1.12, swell: 4 };
   /* The whistle: hiss squeezed through a narrow gap that keeps moving, the way wind sings around a corner. It climbs from one
      pitch to another and slides back, and gets louder as it climbs. pitches: [start, top, end]. where: from and to, left to right. */
   function whistle(at, long, pitches, loud, where = [0, 0], peak = 0.5) {
@@ -93,7 +94,7 @@ function soundscape(ac, out) {
   let swell = null;                                    // how much stronger than usual it is blowing
   function breeze() {
     const at = now(), g = gain(0), low = filter("lowpass", 400, 0.4), air = filter("bandpass", 760, 0.6), airy = gain(0.34);
-    swell = gain(1);
+    swell = gain(WIND.calm);
     chain(noise(brown, at), low, gain(0.22), g, swell, wind);
     chain(noise(pink, at), air, airy, g);
     g.gain.setValueAtTime(0, at);
@@ -119,7 +120,7 @@ function soundscape(ac, out) {
     if (swell) {
       const at = now(), from = swell.gain.value, points = [];
       const rise = k => k * k * (3 - 2 * k);
-      for (let t = 0; t <= 4; t += 0.1) { const k = t < 1.3 ? rise(t / 1.3) : t < 2.1 ? 1 : rise(Math.max(0, 1 - (t - 2.1) / 1.9)); points.push([t, (t < 1.3 ? from : 1) + (WIND.swell - (t < 1.3 ? from : 1)) * k]); }
+      for (let t = 0; t <= 4; t += 0.1) { const k = t < 1.3 ? rise(t / 1.3) : t < 2.1 ? 1 : rise(Math.max(0, 1 - (t - 2.1) / 1.9)); points.push([t, (t < 1.3 ? from : WIND.calm) + (WIND.swell - (t < 1.3 ? from : WIND.calm)) * k]); }
       swell.gain.cancelScheduledValues(at);
       follow(swell.gain, at, points);
     }
@@ -129,7 +130,7 @@ function soundscape(ac, out) {
   // ---- small moments
   /* Every one was set to seem as loud as Blow. Measured with a model of human hearing (ISO 532-1), on headphones and on a phone's small speaker,
      and checked against a plain sound-meter reading. Without this the tunes seemed about twice as loud as the wind.
-     All the wind has since been turned up until it seemed 20% louder, measured the same way. These stayed where they were. */
+     All the wind has since been turned up until it seemed 20% louder, measured the same way, and the constant wind another 10%. These stayed where they were. */
   const LEVEL = { tap: 1, plant: 0.45, no: 1.6, held: [0.45, 0.37, 0.33, 0.285], lost: 0.47, clue: 0.78, score: points => (points >= 100 ? 0.265 : points >= 50 ? 0.455 : 0.8) };
   /* A word becomes a seed: a soft pop. */
   function plant() {
