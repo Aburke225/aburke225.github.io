@@ -7,19 +7,24 @@ var Today = (function () {
     var days = (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - START) / 864e5, all = LAST - FIRST + 1;
     return FIRST + (days % all + all) % all;
   }
+  /* A day's name, such as 2026-12-23. */
+  function day(now) {
+    now = now || new Date();
+    return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(function (n) { return String(n).padStart(2, "0"); }).join("-");
+  }
   /* The number a day in the calendar had, or 0 if that day isn't over yet or came before the first one. Months count from 0. */
   function past(y, m, d) {
     var now = new Date(), day = Date.UTC(y, m, d);
     return day >= START && day < Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) ? number(new Date(y, m, d)) : 0;
   }
-  /* Tells you when the day turns, and which number it was before, even if the page was asleep or left open overnight. */
+  /* Tells you when the day turns, and which day it was before, even if the page was asleep or left open overnight. */
   function turns(tell) {
-    var was = number();
-    function look() { var n = number(); if (n !== was) { var before = was; was = n; tell(n, before); } }
+    var was = day();
+    function look() { var now = day(); if (now !== was) { var before = was; was = now; tell(now, before); } }
     setInterval(look, 20000);
     document.addEventListener("visibilitychange", look);
     addEventListener("pageshow", look);
   }
-  return { FIRST: FIRST, LAST: LAST, FROM: FROM, number: number, past: past, turns: turns };
+  return { FIRST: FIRST, LAST: LAST, FROM: FROM, number: number, day: day, past: past, turns: turns };
 })();
 if (typeof module !== "undefined") module.exports = Today;

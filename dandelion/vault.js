@@ -13,9 +13,9 @@ const Vault = (() => {
     const y = Math.floor(shown / 12), m = shown % 12, season = seasonOf(m), lead = new Date(y, m, 1).getDay(), long = new Date(y, m + 1, 0).getDate(), now = new Date();
     const cell = d => {
       if (d < 1 || d > long) return "<td></td>";
-      const number = Today.past(y, m, d), today = shown === last && d === now.getDate();
-      return number ? `<td class="hung ${season}"><button type="button" data-puzzle="${number}" aria-label="${MONTHS[m]} ${d}, number ${number}"><i>${d}</i>${Signs.small(number, season)}</button></td>`
-        : today ? `<td class="today" aria-current="date"><button type="button" data-puzzle="${Today.number()}" aria-label="Today, ${MONTHS[m]} ${d}, number ${Today.number()}"><i>${d}</i></button></td>` : `<td><i>${d}</i></td>`;
+      const number = Today.past(y, m, d), today = shown === last && d === now.getDate(), day = Today.day(new Date(y, m, d));
+      return number ? `<td class="hung ${season}"><button type="button" data-puzzle="${number}" data-day="${day}" aria-label="${MONTHS[m]} ${d}, number ${number}"><i>${d}</i>${Signs.small(number, season)}</button></td>`
+        : today ? `<td class="today" aria-current="date"><button type="button" data-puzzle="${Today.number()}" data-day="${day}" aria-label="Today, ${MONTHS[m]} ${d}, number ${Today.number()}"><i>${d}</i></button></td>` : `<td><i>${d}</i></td>`;
     };
     const turn = (by, svg) => (shown + by < first || shown + by > last ? "<span></span>" : `<button type="button" data-turn="${by}" aria-label="${name(shown + by)}">${svg}</button>`);
     return `<div class="calendar"><canvas data-season="${season}" width="151" height="68" role="img" aria-label="The meadow in ${season}"></canvas>

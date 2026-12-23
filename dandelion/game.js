@@ -25,9 +25,12 @@
 
   // ---------- the state of play
   const fresh = () => ({ screen: "title", mode: "", round: 0, results: [], words: [] });
-  let game = fresh();
+  let game = fresh(), DAY = null;                         // DAY: the day this dandelion belongs to. None for one picked from the testing list
   const word = () => game.words[game.words.length - 1];
   const total = () => game.results.reduce((sum, r, i) => sum + (r === "held" ? POINTS[i] : 0), 0);
+  /* The game as plain data, enough to pick it up again. Each step is kept in the player's own browser, so closing the page loses nothing. */
+  const plain = (g = game) => ({ puzzle: PUZZLE.number, game: { ...g, standing: undefined }, flower: { others: [...Meadow.flower.others], packed: Meadow.flower.packed } });
+  const keep = g => Save.keep(DAY, plain(g));
   /* A season is only marked once its result has been shown, and the next one lights up when its clue arrives. */
   let lit = 0;
 
@@ -211,17 +214,47 @@
     show($("#round"), bare && (screen === "round" || screen === "score"));
   }
 
-  /* Puts a puzzle on the title's wooden sign, ready to play. */
-  function choose(p) {
-    PUZZLE = p; Meadow.number(p.number); $("#title .sr").textContent = `Puzzle number ${p.number}`;
-    try { sessionStorage.setItem("dandelion-puzzle", p.number); } catch {}
+  /* Puts a day's puzzle on the title's wooden sign. */
+  function choose(p, day) {
+    PUZZLE = p; DAY = day; Meadow.number(p.number); $("#title .sr").textContent = `Puzzle number ${p.number}`;
+    try { day ? sessionStorage.removeItem("dandelion-testing") : sessionStorage.setItem("dandelion-testing", p.number); } catch {}
   }
   const todays = () => PUZZLES.find(p => p.number === Today.number()) ?? PUZZLES[0];
-  const visit = p => { choose(p); opening(); $("#wish").focus({ preventScroll: true }); };
+  /* Opens a day's dandelion where this browser left it, or on its title if it hasn't been started. */
+  function turnTo(p, day, left = Save.kept(day)) {
+    choose(p, day);
+    if (left?.puzzle === p.number && ["round", "score"].includes(left.game?.screen)) try { return resume(left); } catch {}
+    opening();
+  }
+  function resume({ game: g, flower, sent }) {
+    const { screen, mode } = g;
+    later = []; letters = null; show(pop, false); $("#title").style.transform = "";
+    game = g; lit = g.round > 3 ? -1 : g.round;
+    Meadow.home(); Meadow.arrive(SEASONS[g.round % 4]);
+    const w = word();
+    Object.assign(Meadow.flower, { others: new Set(flower.others), packed: flower.packed, mine: w && !w.gone ? { a: w.a } : null });
+    Meadow.touchHead();
+    Save.resume(sent);
+    go(screen); tiles(); prompt(g.round); name();
+    if (screen === "score") return results(true);
+    hand(mode);
+    say(...(mode === "done" ? verdict(!w.gone) : mode === "plant" ? (w ? ["blown", "Your seed blew away."] : ["sprout", "Pick a word to plant."])
+      : w.from < g.round ? ["held", "Your seed held on!"] : ["sprout", g.words.length > 1 ? "Your new seed is planted." : "Your seed is planted."]));
+  }
+  const visit = (p, day) => { turnTo(p, day); if (game.screen !== "round") $(game.screen === "score" ? "#share" : "#wish").focus({ preventScroll: true }); };
+  /* The same day's game may have gone on in another tab, so a tab that's looked at again catches up. */
+  const far = g => g.words.length + g.results.length + (g.screen === "score" ? 1 : 0);
+  function catchUp() {
+    const left = game.mode === "gust" ? null : Save.kept(DAY);
+    if (left?.puzzle === PUZZLE.number && far(left.game) > far(game)) turnTo(PUZZLE, DAY, left);
+  }
   Today.turns((now, before) => {                         // a title left open past midnight turns to the new day's, and the vault gets a new sign
-    if (game.screen === "title" && PUZZLE.number === before) choose(todays());
+    if (game.screen === "title" && DAY === before) choose(todays(), now);
     if (!sheet.hidden && $("#sheet .calendar")) page("vault");
+    catchUp();
   });
+  document.addEventListener("visibilitychange", catchUp);
+  for (const e of ["storage", "pageshow"]) addEventListener(e, catchUp);
 
   let nextSeason = 0;                                    // the title drifts through the year
   function opening() {
@@ -242,13 +275,13 @@
     lit = 0; go("round"); tiles(); prompt(0); name();
     Save.begin(PUZZLE.number);
     say("sprout", "Pick a word to plant.");
-    hand("plant");
+    hand("plant"); keep();
   }
 
   function plant(typed) {
     if (game.mode !== "plant") return;
     if (!typed.trim()) return input.focus();
-    const oops = text => { Sound.play("no"); say("oops", text); input.focus(); input.select(); };
+    const oops = text => { Sound.play("no"); say("oops", text); input.focus(); input.select(); keep(); };
     const list = PUZZLE.words(), found = list.read(typed), near = found ? null : list.suggest(typed);
     Save.typed(typed.trim(), game.round, !found ? "unknown" : found.drink ? "drink" : found.fate < game.round ? "misfit" : "planted", found ? found.fate : near);
     if (!found) {
@@ -266,7 +299,7 @@
     name();
     at(still.matches ? 0 : 0.34, () => { Sound.play("plant"); });
     say("sprout", first ? "Your seed is planted." : "Your new seed is planted.");
-    hand("ready");
+    hand("ready"); keep();
   }
 
   /* The last message, once every clue is up: what the word was. */
@@ -280,6 +313,9 @@
     say("wind", "The wind picks up…");
     if (!holds && !end) game.nextSpot = Meadow.spot();
     Meadow.blow({ holds, nextSpot: game.nextSpot, round });
+    // kept as it will be once the wind settles, so closing the page halfway can't take a Blow back
+    keep({ ...game, round: round + 1, mode: end ? "done" : holds ? "ready" : "plant", results: [...game.results, holds ? "held" : "blown"],
+      words: game.words.map(q => (q !== w ? q : holds ? { ...q, held: [...q.held, round] } : { ...q, gone: round + 1 })) });
     at(1.1, () => Meadow.sweep(season, "gust"));
     at(RESULT_AT, () => {
       // the season you are leaving gets its result, and nothing else changes until that has sunk in
@@ -319,10 +355,10 @@
     game.mode = "";
     Sound.play("tap");
     show($("#panel"), false); show($("#prompt"), false);
-    at(still.matches ? 0 : 0.2, results);
+    at(still.matches ? 0 : 0.2, () => results());
   }
-  function results() {
-    go("score"); tiles(); name();
+  function results(again) {                              // again: it's being opened by someone who has seen it before
+    go("score"); tiles(); name(); if (!again) keep();
     const now = game, place = $("#cloud .place");
     place.className = "place"; place.textContent = "";
     standing().then(line => {
@@ -338,6 +374,7 @@
     $("#tally").textContent = `Your score: ${total()} out of 100. The word was ${PUZZLE.answer}.`;
     if (word()?.gone) hang();
     under();
+    if (again) return;
     Sound.play("score", total());
     if (sheet.hidden) $("#share").focus({ preventScroll: true });
   }
@@ -346,9 +383,9 @@
     const plank = $("#plank"), { width, html } = Signs.word(PUZZLE.answer.toUpperCase());
     plank.innerHTML = html; plank.style.width = width + "px"; plank.style.left = Math.min(267 - width / 2, 372 - width) + "px";
   }
-  /* The line under Share: how long until the next dandelion. When today's is still waiting, because this one came from the vault or midnight has passed, it's the way there instead. */
+  /* The line under Share: how long until the next dandelion. When today's isn't finished yet, because this one came from the vault or midnight has passed, it's the way there instead. */
   function under() {
-    const waiting = PUZZLE !== todays() && !Save.played().includes(todays().number);
+    const now = Today.day(), waiting = (DAY ? DAY !== now : PUZZLE !== todays()) && Save.kept(now)?.game.screen !== "score";
     show($("#wait"), !waiting); show($("#again"), waiting);
   }
   const escape = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -407,6 +444,7 @@
       ["Who decides if my word fits?", "Each prompt comes with its own word list. If it’s a close call, your seed holds on."],
       ["What if my word isn’t on the list?", "It costs you nothing. Just try another one."],
       ["Is there a timer?", "No. Take as long as you like."],
+      ["Do I need an account?", "No. Your browser remembers where you left off, so you can come back to it. Another phone or computer starts fresh."],
       ["What does “Top 10% of players” mean?", "It’s how your score compares with everyone else’s first try at the same dandelion. Until 20 people have finished it, practice players we made up fill in."],
       ...(Save.live ? [["What gets saved?", "While we’re testing, the words you type, so the word lists get better, and your score, so others can see how they compare. Nothing about you is saved."]] : []),
     ].map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join("")}</div>`,
@@ -433,9 +471,9 @@
     if (!b) return;
     Sound.play("tap");
     if (b.dataset.puzzle) {
-      const p = PUZZLES.find(p => p.number === +b.dataset.puzzle);
+      const p = PUZZLES.find(p => p.number === +b.dataset.puzzle), day = b.dataset.day ?? null;
       openMenu(false);
-      if (p !== PUZZLE || !b.closest(".today")) visit(p);                 // today's square goes back to a game that's under way
+      if (!day || day !== DAY) visit(p, day);                            // the day that's already open is right behind the menu
     } else if (b.dataset.turn) { Vault.turn(+b.dataset.turn); page("vault"); (sheet.querySelector(`[data-turn="${b.dataset.turn}"]`) ?? sheet.querySelector("button")).focus({ preventScroll: true }); }
     else { page(b.dataset.page); sheet.querySelector("button")?.focus({ preventScroll: true }); }
   };
@@ -450,7 +488,7 @@
   planter.onmousedown = e => e.preventDefault();         // tapping Plant leaves the keyboard up, so the word can still be fixed if it isn't on the list
   blow.onclick = () => (game.mode === "done" ? finish() : gust());
   $("#share").onclick = openShare;
-  $("#again").onclick = () => { Sound.play("tap"); visit(todays()); };
+  $("#again").onclick = () => { Sound.play("tap"); visit(todays(), Today.day()); };
   addEventListener("keydown", e => { if (e.key === "Escape") { if (!over.hidden) closeShare(); else if (!sheet.hidden) openMenu(false); } });
   /* An iPhone's keyboard covers the page instead of pushing it up, and Safari would slide the page until the text box is in the middle of what's left.
      So the game puts the cursor in the box itself, which Safari leaves alone, and moves the page only as far as the box needs to sit just above the keyboard.
@@ -521,28 +559,15 @@
     requestAnimationFrame(frame);
   }
 
-  // ---------- if the page is updated while you're playing, you pick up where you left off
+  // ---------- picking up where you left off: today's game, or the one on screen if the page is updated while you're playing
   const hot = window.claude?.hot;
-  hot?.snapshot(() => ({ puzzle: PUZZLE.number, game: game.mode === "gust" || game.screen === "ride" ? null : game, flower: { others: [...Meadow.flower.others], packed: Meadow.flower.packed } }));
+  hot?.snapshot(() => ({ ...plain(), day: DAY, ...((game.mode === "gust" || game.screen === "ride") && { game: null }) }));
   function start(saved) {
-    const g = saved?.game;
-    let last = saved?.puzzle;
-    if (!Save.live) try { last ??= +sessionStorage.getItem("dandelion-puzzle"); } catch {}   // the private test copy stays on the puzzle you picked
-    fit();
-    choose(PUZZLES.find(p => p.number === last) ?? todays());
-    if (!g || !["round", "score"].includes(g.screen)) opening();
-    else {
-      game = g;
-      Meadow.arrive(SEASONS[g.round % 4]);
-      Object.assign(Meadow.flower, { others: new Set(saved.flower.others), packed: saved.flower.packed });
-      const w = word();
-      if (w && !w.gone) Meadow.flower.mine = { a: w.a };
-      Meadow.touchHead();
-      lit = g.round > 3 ? -1 : g.round;
-      go("round"); tiles(); prompt(g.round); name();
-      if (g.screen === "score") { game.mode = "done"; finish(); }
-      else { hand(g.mode); say(...(g.mode === "done" ? verdict(!w.gone) : w?.gone === g.round ? ["blown", "Your seed blew away."] : g.round ? ["held", "Your seed held on!"] : ["sprout", w ? "Your seed is planted." : "Pick a word to plant."])); }
-    }
+    fit(); show($("header"), true);                      // nothing shows before it's in its place
+    let picked = null;                                   // the private test copy stays on the puzzle you picked
+    if (!Save.live) try { picked = sessionStorage.getItem("dandelion-testing"); } catch {}
+    const p = PUZZLES.find(p => p.number === +(saved?.puzzle ?? picked));
+    if (!p) turnTo(todays(), Today.day()); else if (saved?.game) turnTo(p, saved.day ?? null, saved); else turnTo(p, saved?.day ?? null);
     requestAnimationFrame(ms => { before = ms; frame(ms); });
   }
   hot?.ready ? hot.ready(start) : start(hot?.data);
