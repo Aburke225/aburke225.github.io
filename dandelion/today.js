@@ -1,7 +1,7 @@
 /* Which puzzle is today's. #1 was December 22, 2026, and each midnight, wherever you are, brings the next one.
    After the last puzzle the numbers start over, until there are more: add new puzzles in puzzles.js and raise LAST. */
 var Today = (function () {
-  var FIRST = 1, LAST = 7, FROM = [2026, 11, 22], START = Date.UTC(FROM[0], FROM[1], FROM[2]);
+  var FIRST = 1, LAST = 14, FROM = [2026, 11, 22], START = Date.UTC(FROM[0], FROM[1], FROM[2]);
   function number(now) {
     now = now || new Date();
     var days = (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - START) / 864e5, all = LAST - FIRST + 1;

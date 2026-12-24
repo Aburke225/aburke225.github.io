@@ -13,7 +13,7 @@ const Save = (() => {
     history.replaceState(null, "", location.pathname);                   // but only this once: refreshing remembers, like anyone else's
   }
   if (live && location.search === "?mine=off") set("dandelion-mine", "");  // and back to being saved like anyone else's
-  const on = live && !get("dandelion-mine");
+  const mine = live && !!get("dandelion-mine"), on = live && !mine;
 
   const played = () => (get("dandelion-days") ?? "").split(",").filter(Boolean).map(Number);
   let game = null;
@@ -73,5 +73,5 @@ const Save = (() => {
     return Promise.race([ask, new Promise(done => setTimeout(done, 4000, null))]);
   }
 
-  return { live, on, played, begin, typed, gust, keep, kept, resume, others };
+  return { live, on, mine, played, begin, typed, gust, keep, kept, resume, others };
 })();

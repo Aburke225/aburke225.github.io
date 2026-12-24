@@ -65,12 +65,12 @@ const Words = (() => {
   /* A near miss gets a suggestion, never a silent change. */
   function suggest(known, typed) {
     const k = letters(typed), twin = known.get(ALIKE.get(k));
-    if (twin && !twin.drink) return twin.name;
+    if (twin && !twin.drink && !twin.slip) return twin.name;
     if (k.length < 4 || everyday.has(k)) return null;
     const max = k.length >= 8 ? 2 : 1, heard = sound(k);
     let best = null;
     for (const [key, f] of known) {
-      if (f.drink || key.length < 4 || Math.abs(key.length - k.length) > max + 2) continue;
+      if (f.drink || f.slip || key.length < 4 || Math.abs(key.length - k.length) > max + 2) continue;
       let d = distance(k, key, max);
       if (d > max && sound(key) === heard) d = max;                             // "elefant" sounds like elephant
       if (d <= max && (!best || d < best.d || (d === best.d && key[0] === k[0] && best.key[0] !== k[0]))) best = { d, key, name: f.name };
@@ -80,18 +80,22 @@ const Words = (() => {
 
   /* A topic whose words are already sorted into five piles by when they blow away: 0 is spring, 3 is winter, and 4 holds on to the end.
      never: longer names that only sound like they belong, such as "hot dog" for animals.  more: somewhere else to look.
-     drop: an ending to ignore.  starts, ends: first and last words that settle a longer name, whatever the rest of it is. */
-  function sorted(piles, { never = "", more, drop, starts = {}, ends = {} } = {}) {
+     drop: an ending to ignore.  tail: an ending that adds nothing if the rest is known, such as "bush" in "rose bush".
+     starts, ends: first and last words that settle a longer name, whatever the rest of it is.
+     spare: the last place to look, once nothing else has worked. */
+  function sorted(piles, { never = "", more, drop, tail, starts = {}, ends = {}, spare } = {}) {
     const known = new Map(), not = new Set(list(never).map(letters));
-    piles.forEach((pile, fate) => { for (const name of list(pile)) learn(known, name, { fate }); });
+    // a ~ marks a common misspelling: it counts, but it's never what the game suggests
+    piles.forEach((pile, fate) => { for (const name of list(pile)) learn(known, name.replace("~", ""), name[0] === "~" ? { fate, slip: true } : { fate }); });
     const fake = text => not.has(letters(text)) || not.has(letters(text).replace(/s$/, ""));
     function read(typed) {
       const { text: all, show } = tidy(typed);
       if (!all) return null;
-      const whole = lookup(known, all);
+      const whole = lookup(known, show) ?? lookup(known, all);                    // "box of crayons" can be on the list itself
       if (whole) return { label: label(whole, show), fate: whole.hit.fate };
       const other = more?.(typed);
       if (other) return other;
+      if (tail?.test(all)) { const rest = read(all.replace(tail, "")); if (rest) return { label: show, fate: rest.fate }; }
       const text = drop ? all.replace(drop, "") : all, first = text.split(/ (?:with|without|on|in|over|from|at|near|by|under|behind|inside|outside|for) /)[0];
       // the thing itself comes first: "bank of america" is a bank, "house on the beach" is a house
       for (const part of new Set([first.split(" of ")[0], first, first.split(" and ")[0], text])) {
@@ -100,13 +104,22 @@ const Words = (() => {
         for (let i = 0; i < w.length; i++) {                                    // "my baby elephant" is an elephant
           const end = w.slice(i).join(" "), found = lookup(known, end);
           if (fake(end)) return null;
-          if (found) return { label: show, fate: found.hit.fate };
+          if (!found) continue;
+          // "garabge truck" is a slip for something else on the list, not just any truck: better to ask
+          const meant = i && w.slice(0, i).some(x => x.length > 3 && !everyday.has(x)) && suggest(known, part);
+          return meant && lookup(known, meant).hit.fate !== found.hit.fate ? null : { label: show, fate: found.hit.fate };
         }
       }
-      const w = text.split(" "), settled = starts[w[0]] ?? ends[w.at(-1)];
-      return w.length < 2 || settled === undefined ? null : { label: show, fate: settled };
+      const w = text.split(" "), settled = w.length > 1 ? starts[w[0]] ?? ends[w.at(-1)] : undefined;
+      return settled === undefined ? spare?.(typed) ?? null : { label: show, fate: settled };
     }
-    return { known, read, suggest: typed => suggest(known, typed) };
+    // "taco trcuk" isn't on the list with either spelling, but its last word is one slip away from "truck"
+    const guess = typed => {
+      const w = tidy(typed).show.split(" ");
+      for (let i = 0; i < w.length; i++) { const end = suggest(known, w.slice(i).join(" ")); if (end) return [...w.slice(0, i), end].join(" "); }
+      return null;
+    };
+    return { known, read, suggest: guess };
   }
 
   return { letters, list, learn, lookup, tidy, label, parts, suggest, sorted };

@@ -3,7 +3,10 @@
    One art pixel is one canvas pixel, and the canvas is enlarged on screen, so everything stays crisp.
 
    The world is a row of 130-wide stretches of hills. Every other stretch is mirrored so the hills join up.
-   Stretch 0 is the title, stretch HOME is where the rounds are played. */
+   Stretch 0 is the title, stretch HOME is where the rounds are played.
+
+   How it all looks is up to the look being worn: the meadow's own, or a skin's. Where things are, when they move and how the flower
+   behaves is the same in every look. A look may use finer pixels than the art's (fine), and then its pictures say how big they are (wide, tall). */
 const Meadow = (() => {
   const canvas = document.getElementById("meadow"), ctx = canvas.getContext("2d");
   const WIDE = 130, TALL = 110, HOME = 3, TITLE_TOP = 104;
@@ -19,6 +22,13 @@ const Meadow = (() => {
   const ease = (v, a, b) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
   // ---------- small bitmaps
+  let look = null;                                       // the one being worn
+  /* Draws a picture. pad: how much room it has around it for a glow. takes: a few versions of the same drawing that take turns, so a hand-drawn line can live a little. */
+  function put(img, x, y, g = ctx) {
+    if (img.takes) img = img.takes[still.matches ? 0 : Math.floor(t * 3.4) % img.takes.length];
+    const pad = img.pad ?? 0;
+    g.drawImage(img, x - pad, y - pad, img.wide ?? img.width, img.tall ?? img.height);
+  }
   const make = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c; };
   const mirrored = c => make(c.width, c.height, g => { g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); });
   const pair = c => [mirrored(c), c];                    // [even stretches, odd stretches]
@@ -31,64 +41,75 @@ const Meadow = (() => {
   };
   const SKY = ["#FFD23F", "#FFDC62", "#FFE68A", "#FFF0B5", "#E2A92A"];
   const open = [];                                       // true where the far wind can be seen: plain sky, no cloud or mountain
-  const land = {}, planted = {}, strewn = {}, dressing = {}, sign = {};
+  /* Which part of the scenery each pixel of a stretch belongs to: 0 4 9 14 6 sky, 1 2 3 cloud, 1 5 snow (from row 17), 7 10 light and 8 dark mountain face behind,
+     12 13 15 light and 11 dark in front, 16 17 18 far hill, 19 to 22 middle hill, 23 24 25 ground, 26 to 29 flowers. */
+  const parts = [];
+  for (let n = 0, { rle } = ART.meadow; n < rle.length; n += 2) for (let k = 0; k < rle[n + 1]; k++) { parts.push(rle[n]); open.push(rle[n] < 0 || SKY.includes(ART.colors.spring[rle[n]])); }
   /* Paints the puzzle's number on the wooden sign: fresh wood first, then the digits, each pixel following the plank's slant. */
   const DIGITS = {"0":[56,76,198,198,198,100,56,0],"1":[24,56,24,24,24,24,126,0],"2":[124,198,14,60,120,224,254,0],"3":[126,12,24,60,6,198,124,0],"4":[28,60,108,204,254,12,12,0],"5":[252,192,252,6,6,198,124,0],"6":[60,96,192,252,198,198,124,0],"7":[254,198,12,24,48,48,48,0],"8":[120,196,228,120,158,134,124,0],"9":[124,198,198,126,6,12,120,0]};
-  function numberOn(g, n) {
+  function numberOn(g, n, wood = "#C99455", ink = "#4A2C14") {
     const dot = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y + Math.round((x - 29.5) / 20 + 1e-9), 1, 1); };
-    for (let x = 17; x < 43; x++) for (let y = 213; y < 220; y++) dot(x, y, "#C99455");
-    const add = (rows, at, top, wide) => rows.forEach((r, y) => { for (let x = 0; x < wide; x++) if (r >> (wide - 1 - x) & 1) dot(at + x, top + y, "#4A2C14"); });
+    for (let x = 17; x < 43; x++) for (let y = 213; y < 220; y++) dot(x, y, wood);
+    const add = (rows, at, top, wide) => rows.forEach((r, y) => { for (let x = 0; x < wide; x++) if (r >> (wide - 1 - x) & 1) dot(at + x, top + y, ink); });
     const text = String(n), from = text.length > 2 ? 11 : 18 + (2 - text.length) * 4;
     if (text.length < 3) add([10, 31, 10, 31, 10], from, 214, 5);           // the #, smaller than the digits. Past 99 the number needs its room
     [...text].forEach((c, i) => add(DIGITS[c], from + 7 + 8 * i, 213, 8));
   }
-  for (const s of SEASONS) {
-    const colors = ART.colors[s].map((c, i) => (ART.colors.spring[i] === "#E2A92A" ? ART.sky[s] : c));
-    land[s] = pair(make(WIDE, TALL, g => {
-      let i = 0;
-      const { rle } = ART.meadow;
-      for (let n = 0; n < rle.length; n += 2) {
-        let run = rle[n + 1];
-        if (rle[n] >= 0) g.fillStyle = colors[rle[n]];
-        while (run > 0) {
-          const x = i % WIDE, w = Math.min(run, WIDE - x);
-          if (rle[n] >= 0) g.fillRect(x, (i / WIDE) | 0, w, 1);
-          if (s === "spring") for (let k = 0; k < w; k++) open.push(rle[n] < 0 || SKY.includes(ART.colors.spring[rle[n]]));
-          i += w; run -= w;
-        }
-      }
-    }));
-    planted[s] = pair(make(WIDE, TALL, g => { shape(g, ART.leaves); if (s === "fall") shape(g, ART.litter); }));
-    if (s === "fall") strewn[s] = pair(make(WIDE, TALL, g => shape(g, ART.litterFar)));
-    dressing[s] = make(WIDE, 281, g => shape(g, ART.dressing[s]));
-    sign[s] = make(WIDE, 281, g => shape(g, ART.sign[s]));
-  }
   /* More ground, for screens that go on below the picture, like an iPhone's behind Safari's bottom bar. It carries on the way
      the picture does: the same flowers the other way round, a few more leaves in fall, and the snow's little marks in winter. */
-  const under = {};
   const BITS = { fall: [[9, 9], [31, 21], [48, 6], [66, 26], [83, 12], [104, 19], [121, 8]], winter: [[14, 12], [43, 23], [71, 8], [98, 20], [118, 11]] };
-  for (const s of SEASONS) under[s] = make(WIDE, 60, g => {
-    if (BITS[s]) return BITS[s].forEach(([x, y], n) => {
-      const [, , px, , , color] = ART.drift.fall[n % ART.drift.fall.length];
-      g.fillStyle = s === "fall" ? color : "#BFCDEB";
-      for (const [qx, qy] of s === "fall" ? px : [[0, 0], [2, 0], [1, 1]]) g.fillRect(x + qx, y + qy, 1, 1);
-    });
-    g.translate(WIDE, 0); g.scale(-1, 1); g.drawImage(dressing[s], 0, -216);
-  });
-  const sun = make(WIDE, TALL, g => shape(g, ART.sun));
-  const streaks = make(60, 281, g => shape(g, [["#FFFFFF", 1, ART.front[0][2]]]));
-
-  /* A single drifting seed, tilted into the wind, at any size. */
-  const wisps = {};
-  const wisp = size => (wisps[size] ||= make(Math.ceil(11 * size), Math.ceil(12 * size), g => {
-    const on = new Set(ART.seed.map(([x, y]) => `${x},${y}`)), a = -38 * Math.PI / 180, w = 11 * size, h = 12 * size;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const dx = (x + 0.5 - w / 2) / size, dy = (y + 0.5 - h / 2) / size;
-      const sx = Math.floor(dx * Math.cos(a) - dy * Math.sin(a) + 3.5), sy = Math.floor(dx * Math.sin(a) + dy * Math.cos(a) + 4);
-      if (on.has(`${sx},${sy}`)) g.fillStyle = "#FFFFFF"; else if (sx === 3 && sy >= 4 && sy < 8) g.fillStyle = "#8A6A3A"; else continue;
-      g.fillRect(x, y, 1, 1);
+  /* A look made of pixels. As it is, this is the meadow's own. A skin can bring
+     tint(color, part, season): other colors for the same shapes, finish(picture, part): something to do to each finished picture, such as a glow,
+     hills(season): its own scenery, and anything else to put in place of what's here. */
+  function pixels({ tint = c => c, finish = c => c, hills, ...own } = {}) {
+    const shapes = (g, list, part, s) => shape(g, list.map(([c, o, runs]) => [tint(c, part, s), o, runs]));
+    const land = {}, planted = {}, strewn = {}, dressing = {}, under = {}, sign = {}, bare = {};
+    for (const s of SEASONS) {
+      const colors = ART.colors[s].map((c, i) => (ART.colors.spring[i] === "#E2A92A" ? ART.sky[s] : c));
+      land[s] = hills?.(s) ?? pair(make(WIDE, TALL, g => parts.forEach((p, i) => { if (p >= 0) { g.fillStyle = colors[p]; g.fillRect(i % WIDE, (i / WIDE) | 0, 1, 1); } })));
+      planted[s] = pair(make(WIDE, TALL, g => { shapes(g, ART.leaves, "leaves", s); if (s === "fall") shapes(g, ART.litter, "litter", s); })).map(c => finish(c, "leaves", s));
+      if (s === "fall") strewn[s] = pair(make(WIDE, TALL, g => shapes(g, ART.litterFar, "litter", s))).map(c => finish(c, "litter", s));
+      const plain = make(WIDE, 281, g => shapes(g, ART.dressing[s], "dressing", s));
+      dressing[s] = finish(plain, "dressing", s);
+      bare[s] = make(WIDE, 281, g => shapes(g, ART.sign[s], "sign", s));
+      under[s] = finish(make(WIDE, 60, g => {
+        if (BITS[s]) return BITS[s].forEach(([x, y], n) => {
+          const [, , px, , , color] = ART.drift.fall[n % ART.drift.fall.length];
+          g.fillStyle = tint(s === "fall" ? color : "#BFCDEB", "litter", s);
+          for (const [qx, qy] of s === "fall" ? px : [[0, 0], [2, 0], [1, 1]]) g.fillRect(x + qx, y + qy, 1, 1);
+        });
+        g.translate(WIDE, 0); g.scale(-1, 1); g.drawImage(plain, 0, -216);
+      }), "dressing", s);
     }
-  }));
+    /* A single drifting seed, tilted into the wind, at any size. */
+    const wisps = {};
+    const wisp = size => (wisps[size] ||= finish(make(Math.ceil(11 * size), Math.ceil(12 * size), g => {
+      const on = new Set(ART.seed.map(([x, y]) => `${x},${y}`)), a = -38 * Math.PI / 180, w = 11 * size, h = 12 * size;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const dx = (x + 0.5 - w / 2) / size, dy = (y + 0.5 - h / 2) / size;
+        const sx = Math.floor(dx * Math.cos(a) - dy * Math.sin(a) + 3.5), sy = Math.floor(dx * Math.sin(a) + dy * Math.cos(a) + 4);
+        if (on.has(`${sx},${sy}`)) g.fillStyle = tint("#FFFFFF", "wisp"); else if (sx === 3 && sy >= 4 && sy < 8) g.fillStyle = tint("#8A6A3A", "wisp"); else continue;
+        g.fillRect(x, y, 1, 1);
+      }
+    }), "wisp"));
+    const paint = (px, part = "seed") => finish(make(WIDE, TALL, g => { for (const [k, c] of px) { g.fillStyle = tint(c, part); g.fillRect(xOf(k), yOf(k), 1, 1); } }), part);
+    return {
+      fine: () => 1, sky: ART.sky, ground: ART.ground, windFar: ART.windFar, windNear: "#FFFFFF",
+      land, planted, strewn, dressing, under, sign, wisp,
+      number(n) { for (const s in bare) { numberOn(bare[s].getContext("2d"), n, tint("#C99455", "sign", s), tint("#4A2C14", "sign", s)); sign[s] = finish(bare[s], "sign", s); } },
+      sun: finish(make(WIDE, TALL, g => shapes(g, ART.sun, "sun", "summer")), "sun"),
+      streaks: finish(make(60, 281, g => shape(g, [[tint("#FFFFFF", "streaks"), 1, ART.front[0][2]]])), "streaks"),
+      head: (flower, s) => paint(headPixels(flower, s)),
+      titleHead: finish(make(WIDE, TALL, g => { for (const [c, , runs] of ART.head) { const shadow = c === "#D99E22" || c === "#4A3B6C"; g.globalAlpha = shadow ? 0.28 : 1; g.fillStyle = shadow ? tint(DARK, "titleShadow") : tint(c, "seed"); for (let i = 0; i < runs.length; i += 3) g.fillRect(runs[i], runs[i + 1], runs[i + 2], 1); } }), "seed"),
+      loose: (...how) => paint(loosePixels(...how), "loose"),
+      inner: (...how) => paint(innerPixels(...how)),
+      /* The stem, from one row down to the foot. bow(row): how far the wind bends it there. */
+      stem(g, x, top, from, foot, bow) { for (let y = from; y < foot; y++) { const dx = Math.round(bow(y)); for (const [sx, c] of STEM) { g.fillStyle = tint(c, "stem"); g.fillRect(x + sx + dx, top + y, 1, 1); } } },
+      /* One leaf or snowflake. */
+      bit(g, s, px, color, x, y) { g.fillStyle = tint(color, "drift", s); for (const [qx, qy] of px) g.fillRect(x + qx, y + qy, 1, 1); },
+      ...own,
+    };
+  }
 
   // ---------- the dandelion's seeds, worked out pixel by pixel
   const id = (x, y) => y * 1000 + x, xOf = k => k % 1000, yOf = k => (k / 1000) | 0;
@@ -117,7 +138,6 @@ const Meadow = (() => {
     for (const k of tuft) stalk.delete(k);
     return { stalk, tuft, gaps };
   }
-  const paint = px => make(WIDE, TALL, g => { for (const [k, c] of px) { g.fillStyle = c; g.fillRect(xOf(k), yOf(k), 1, 1); } });
 
   function drawMine(px, a) {
     const { stalk, tuft, gaps } = seed(a, true);
@@ -157,7 +177,7 @@ const Meadow = (() => {
   const isSky = (x, y) => { let n = 0, on = true; for (const run of ART.skyRuns[y] || [WIDE]) { n += run; if (x < n) return on; on = !on; } return on; };
 
   /* A seed turned to face angle b, spun about its own middle. */
-  function loose(a, b, mine, flying, packed) {
+  function loosePixels(a, b, mine, flying, packed) {
     const mx = Math.round(9 * (Math.cos(a) - Math.cos(b))), my = Math.round(9 * (Math.sin(a) - Math.sin(b))), move = my * 1000 + mx;
     const s = seed(b, mine), px = new Map(), shift = set => new Set([...set].map(k => k + move));
     const stalk = packed && !flying && !mine ? new Set() : shift(s.stalk), tuft = shift(s.tuft), gaps = shift(s.gaps), body = new Set([...stalk, ...tuft]);
@@ -166,7 +186,7 @@ const Meadow = (() => {
     for (const k of stalk) px.set(k, mine ? "#FFF6D6" : flying ? "#8A7F6A" : H2);
     for (const k of tuft) px.set(k, mine ? (gaps.has(k) ? "#CFC4E4" : HW) : flying || packed || shade(xOf(k), yOf(k), 14.5) === HW ? HW : H1);
     if (flying) for (const r of [2.6, 3.4, 4.2]) { const k = id(Math.floor(CX + r * Math.cos(b)), Math.floor(CY + r * Math.sin(b))) + move; px.set(k, "#6B4A2E").set(k + 1, "#6B4A2E"); }
-    return paint(px);
+    return px;
   }
 
   // ---------- the flower itself
@@ -176,10 +196,9 @@ const Meadow = (() => {
   const touchHead = () => { headFor = ""; };
   function headNow() {
     const s = season();
-    if (headFor !== s) { head = paint(headPixels(flower, s)); headFor = s; }
+    if (headFor !== s) { head = look.head(flower, s); headFor = s; }
     return head;
   }
-  const titleHead = make(WIDE, TALL, g => { for (const [c, , runs] of ART.head) { const shadow = c === "#D99E22" || c === "#4A3B6C"; g.globalAlpha = shadow ? 0.28 : 1; g.fillStyle = shadow ? DARK : c; for (let i = 0; i < runs.length; i += 3) g.fillRect(runs[i], runs[i + 1], runs[i + 2], 1); } });
 
   const OUT = "#1F4419", STEM = [[41, OUT], [42, "#7CC850"], [43, "#3E7D2E"], [44, OUT]];
   const drop = b => (b >= 6 ? 1 : 0);
@@ -211,7 +230,7 @@ const Meadow = (() => {
   function plant(a) {
     flower.mine = { a };
     if (flower.packed) flower.others.delete(mineSlot(a));
-    landing = still.matches ? null : { t0: t, art: loose(a, a, true, false, false) };
+    landing = still.matches ? null : { t0: t, art: look.loose(a, a, true, false, false) };
     if (landing) flower.mine.hidden = true;
     touchHead();
   }
@@ -227,29 +246,30 @@ const Meadow = (() => {
     return go;
   }
 
+  /* The packed middle, which loosens as the first seeds leave. before: the flower as it was. stay: the ordinary seeds that hold on. */
+  function innerPixels(before, stay) {
+    const px = new Map(), clear = new Set(heart), mine = seed(before.mine.a, true);
+    if (before.packed) { full(px, HW); for (const k of px.keys()) if (!ball.has(k)) px.delete(k); for (const k of stay) for (const q of seed(slot(k), false).tuft) px.set(q, HW); }
+    else { fluff(px, [...before.others, mineSlot(before.mine.a)].sort((a, b) => a - b)); for (const k of stay) for (const q of seed(slot(k), false).tuft) clear.add(q); }
+    for (const part of [mine.stalk, mine.tuft]) for (const k of part) { clear.add(k); for (const n of near4(k)) clear.add(n); }
+    for (const k of clear) px.delete(k);
+    return px;
+  }
+
   /* Starts a gust. holds: does the player's seed stay on? nextSpot: where a new seed will land if it doesn't. */
   function blow({ holds, nextSpot, round }) {
     const before = { others: new Set(flower.others), mine: flower.mine, packed: flower.packed };
     const go = leavers(holds ? flower.mine.a : nextSpot ?? 0, [35, 50, 50, 360][round], [17, 11, 4, 0][round]).sort((a, b) => Math.cos(slot(b)) - Math.cos(slot(a)));
     const order = go.map(k => ({ a: slot(k), mine: false }));
     if (!holds) order.splice(2, 0, { a: before.mine.a, mine: true });
-    // the packed middle loosens as the first seeds leave
-    let inner = null;
     const count = before.others.size + 1;
     for (const k of go) flower.others.delete(k);
     flower.packed = false;
     if (!holds) flower.mine = null;
-    if (count > 12) {
-      const px = new Map(), clear = new Set(heart), mine = seed(before.mine.a, true);
-      if (before.packed) { full(px, HW); for (const k of px.keys()) if (!ball.has(k)) px.delete(k); for (const k of flower.others) for (const q of seed(slot(k), false).tuft) px.set(q, HW); }
-      else { fluff(px, [...before.others, mineSlot(before.mine.a)].sort((a, b) => a - b)); for (const k of flower.others) for (const q of seed(slot(k), false).tuft) clear.add(q); }
-      for (const part of [mine.stalk, mine.tuft]) for (const k of part) { clear.add(k); for (const n of near4(k)) clear.add(n); }
-      for (const k of clear) px.delete(k);
-      inner = paint(px);
-    }
+    const inner = count > 12 ? look.inner(before, flower.others) : null;
     const flyers = order.map((s, i) => {
       const from = s.a / TAU * SLOTS, turn = mod(20 - from + 12, 24) - 12;
-      return { ...s, i, go: 12 + 2 * i, faces: [0, 0.34, 0.67, 1].map((f, n) => loose(s.a, s.mine ? s.a + turn * f / SLOTS * TAU : slot(from + Math.round(turn * f)), s.mine, n > 0, before.packed)) };
+      return { ...s, i, go: 12 + 2 * i, faces: [0, 0.34, 0.67, 1].map((f, n) => look.loose(s.a, s.mine ? s.a + turn * f / SLOTS * TAU : slot(from + Math.round(turn * f)), s.mine, n > 0, before.packed)) };
     });
     gust = { t0: t, flyers, inner, phase: 0 };
     touchHead();
@@ -268,10 +288,13 @@ const Meadow = (() => {
     const k = step / h.steps, f = h.slow ? k * k * (3 - 2 * k) * 0.6 + k * 0.4 : k;
     return { x: -20 + (view.cw + 44) * f, step };
   }
+  /* The edge is ragged: a row of steps, each this tall, and this far across. */
+  const stepTall = () => Math.ceil(view.ch / 21), stepWide = (e, q) => Math.round((e.x + ART.jag[(q + e.step) % 22] / 3) / 2) * 2;
   function clipTo(e) {
-    const h = Math.ceil(view.ch / 21);
+    if (look.edge) { ctx.beginPath(); look.edge(ctx, e, view); return ctx.clip(); }
+    const h = stepTall();
     ctx.beginPath();
-    for (let q = 0; q * h < view.all; q++) { const x = Math.round((e.x + ART.jag[(q + e.step) % 22] / 3) / 2) * 2; if (x > 0) ctx.rect(0, q * h, x, h); }
+    for (let q = 0; q * h < view.all; q++) { const x = stepWide(e, q); if (x > 0) ctx.rect(0, q * h, x, h); }
     ctx.clip();
   }
 
@@ -279,17 +302,18 @@ const Meadow = (() => {
   let onTitle = true, ride = null, resting = 0, dip = 0;       // dip: how much shorter the title's stem is, on short screens
   function drawLand(s, camX, top) {
     const { cw, ch, left } = view;
-    ctx.fillStyle = ART.sky[s]; ctx.fillRect(0, 0, cw, ch);
-    ctx.fillStyle = ART.ground[s]; ctx.fillRect(0, top + TALL - 1, cw, view.all);
+    ctx.fillStyle = look.sky[s]; ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = look.ground[s]; ctx.fillRect(0, top + TALL - 1, cw, view.all);
+    look.backdrop?.(ctx, s, camX, top, view);            // what a skin keeps behind the hills
     for (let k = Math.floor((camX - left) / WIDE); k <= Math.floor((camX - left + cw) / WIDE); k++) {
       const x = left + WIDE * k - camX, odd = mod(k, 2), titleHere = k === 0 && (onTitle || ride);
-      ctx.drawImage(land[s][odd], x, top);
-      if (k === HOME && s === "summer" && !onTitle && !ride) { drawFar(s, x, top); ctx.drawImage(sun, x, top); }
-      if (titleHere || (k === HOME && !onTitle)) ctx.drawImage(planted[s][odd], x, top);
-      else if (strewn[s]) ctx.drawImage(strewn[s][odd], x, top);
-      if (k !== HOME || onTitle) ctx.drawImage(dressing[s], x, top - TITLE_TOP);
-      if (titleHere) ctx.drawImage(sign[s], x, top - TITLE_TOP);
-      if (view.all > ch) ctx.drawImage(under[s], x, top - TITLE_TOP + 281);
+      put(look.land[s][odd], x, top);
+      if (k === HOME && s === "summer" && !onTitle && !ride && look.sun) { drawFar(s, x, top); put(look.sun, x, top); }
+      if (titleHere || (k === HOME && !onTitle)) put(look.planted[s][odd], x, top);
+      else if (look.strewn[s]) put(look.strewn[s][odd], x, top);
+      if (k !== HOME || onTitle) put(look.dressing[s], x, top - TITLE_TOP);
+      if (titleHere) put(look.sign[s], x, top - TITLE_TOP);
+      if (view.all > ch) put(look.under[s], x, top - TITLE_TOP + 281);
     }
     if (!onTitle && !ride) drawFar(s, left - camX + WIDE * HOME, top);
   }
@@ -297,6 +321,7 @@ const Meadow = (() => {
   let windAt = 0;
   const STREAKS = { far: [["long", 0, 19, 0.1], ["short", 4, 27, 0.35], ["long", 0, 32, 0.6], ["short", 2, 23, 0.8]], near: [["long", 0, 40, 0.25], ["short", 3, 56, 0.7]], extra: [["short", 6, 48, 0.5], ["long", 0, 64, 0.95]] };
   function curls(list, home, top, color, opacity, behind) {
+    if (look.curls) return look.curls(ctx, list, home, top, opacity, behind, windAt, view);
     ctx.fillStyle = color; ctx.globalAlpha = opacity;
     const span = Math.max(160, view.cw + 40);
     for (let n = 0; n < Math.ceil(span / 160); n++) for (const [kind, x, y, f] of list) {
@@ -309,7 +334,7 @@ const Meadow = (() => {
     }
     ctx.globalAlpha = 1;
   }
-  const drawFar = (s, home, top) => curls(STREAKS.far, home, top, ART.windFar[s], 1, true);
+  const drawFar = (s, home, top) => curls(STREAKS.far, home, top, look.windFar[s], 1, true);
 
   function drawFalling(s, top) {                         // leaves in fall, snow in winter
     const list = ART.drift[s];
@@ -319,39 +344,35 @@ const Meadow = (() => {
       const long = 7 + 1.3 * k, dx = 18 + 9 * k;
       for (let n = -spread; n <= spread; n++) {
         const p = mod(t + delay + n * 2.3, long) / long, a = Math.min(1, p / 0.12, (1 - p) / 0.12);
-        ctx.globalAlpha = a; ctx.fillStyle = color;
-        const ox = view.left + n * WIDE + x + Math.round(-dx + 2 * dx * p), oy = top + y + Math.round(-60 + 120 * p);
-        for (const [qx, qy] of px) ctx.fillRect(ox + qx, oy + qy, 1, 1);
+        ctx.globalAlpha = a;
+        look.bit(ctx, s, px, color, view.left + n * WIDE + x + Math.round(-dx + 2 * dx * p), top + y + Math.round(-60 + 120 * p), p);
       }
     }
     ctx.globalAlpha = 1;
   }
-  const drawStreaks = (x, y = 0, opacity = 0.85) => { ctx.globalAlpha = opacity; for (let q = y - 281; q < view.all; q += 281) if (q + 281 > 0) ctx.drawImage(streaks, Math.round(x), Math.round(q)); ctx.globalAlpha = 1; };
+  const drawStreaks = (x, y = 0, opacity = 0.85) => { ctx.globalAlpha = opacity; for (let q = y - 281; q < view.all; q += 281) if (q + 281 > 0) put(look.streaks, Math.round(x), Math.round(q)); ctx.globalAlpha = 1; };
 
-  function stemAt(x, top, b) {
-    for (let y = 46 + drop(b); y < 80; y++) { const dx = Math.round(b * ((80 - y) / 34) ** 2); for (const [sx, c] of STEM) { ctx.fillStyle = c; ctx.fillRect(x + sx + dx, top + y, 1, 1); } }
-  }
   function drawFlower(x, top) {
     const b = lean(), art = headNow();
-    stemAt(x, top, b);
-    ctx.drawImage(art, x + b, top + drop(b));
+    look.stem(ctx, x, top, 46 + drop(b), 80, y => b * ((80 - y) / 34) ** 2);
+    put(art, x + b, top + drop(b));
     if (landing) {
       const step = Math.floor((t - landing.t0) * 12);
       const [ox, oy] = [[-15, -13], [-9, -8], [-5, -4], [-2, -2]][step] || [0, 0];
-      ctx.drawImage(landing.art, x + b + ox, top + drop(b) + oy);
+      put(landing.art, x + b + ox, top + drop(b) + oy);
     }
     if (!gust || still.matches) return;
     const step = gustStep();
-    if (gust.inner && step < 19) { ctx.globalAlpha = step < 13 ? 1 : [0.75, 0.5, 0.25][(step - 13) >> 1]; ctx.drawImage(gust.inner, x + b, top + drop(b)); ctx.globalAlpha = 1; }
+    if (gust.inner && step < 19) { ctx.globalAlpha = step < 13 ? 1 : [0.75, 0.5, 0.25][(step - 13) >> 1]; put(gust.inner, x + b, top + drop(b)); ctx.globalAlpha = 1; }
     for (const f of gust.flyers) {
       const [dx, dy] = flight(f.go, f.i, step);
-      if (x + dx < view.cw + 60) ctx.drawImage(f.faces[step <= f.go ? 0 : Math.min(3, 1 + Math.floor((step - f.go - 1) / 3))], x + dx, top + dy);
+      if (x + dx < view.cw + 60) put(f.faces[step <= f.go ? 0 : Math.min(3, 1 + Math.floor((step - f.go - 1) / 3))], x + dx, top + dy);
     }
   }
   function drawTitleFlower(x, top) {                     // the long stem that ends in the o of Dandelion
     const b = calm(), hy = -18 + dip, foot = 92, bend = 12;
-    for (let y = hy; y < foot; y++) { const dx = Math.round((b + bend) * ((foot - y) / (foot - hy)) ** 2); for (const [sx, c] of STEM) { ctx.fillStyle = c; ctx.fillRect(x + sx + 44 + dx, top + y, 1, 1); } }
-    ctx.drawImage(titleHead, x + 87 + bend - 43 + b, top + hy - 44 + drop(b));
+    look.stem(ctx, x + 44, top, hy, foot, y => (b + bend) * ((foot - y) / (foot - hy)) ** 2);
+    put(look.titleHead, x + 87 + bend - 43 + b, top + hy - 44 + drop(b));
   }
   const DRIFT = [[0, -14, 10], [0.3, 32, 2], [0.55, 70, 8], [1, 146, -10]];
   function drawDrifters(top) {                           // a few seeds always crossing the title's sky
@@ -359,7 +380,7 @@ const Meadow = (() => {
     const low = Math.max(0, 282 - view.ch);              // on a short screen they keep below its top edge, which would slice them
     for (const [y, long, delay] of [[24, 15, 2], [40, 19, 11], [10, 22, 17]]) {
       const p = mod(t + delay, long) / long, i = DRIFT.findIndex(q => q[0] > p) - 1, [a, b] = [DRIFT[i], DRIFT[i + 1]], k = (p - a[0]) / (b[0] - a[0]);
-      ctx.drawImage(wisp(1), view.left + Math.round(a[1] + (b[1] - a[1]) * k), top - TITLE_TOP + low + y + Math.round(a[2] + (b[2] - a[2]) * k));
+      put(look.wisp(1), view.left + Math.round(a[1] + (b[1] - a[1]) * k), top - TITLE_TOP + low + y + Math.round(a[2] + (b[2] - a[2]) * k));
     }
   }
 
@@ -385,21 +406,22 @@ const Meadow = (() => {
       const q = ease(s, from, from + 26);
       const x = 300 + (dx - 115) * q + 26 * Math.sin(s / (7 + m)) * q + out * ease(s, 53, 73), y = 250 + (20 + dy) * q + 22 * Math.sin(s / (4.5 + m * 0.6) + m) * q;
       const left = view.left + Math.round(x / 3), down = view.ch - 282 + Math.round(y / 3);
-      if (size > 5) ctx.drawImage(lead ||= loose(slot(20), slot(20), false, true, false), left - 38, down - 22);   // the big one is a real dandelion seed
-      else ctx.drawImage(wisp(size / 3), left, down);
+      if (size > 5) put(lead ||= look.loose(slot(20), slot(20), false, true, false), left - 38, down - 22);   // the big one is a real dandelion seed
+      else put(look.wisp(size / 3), left, down);
     });
   }
 
   /* The color of the very top of the sky, for the part of the screen only the browser can paint. It turns as the next season blows past the middle. */
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   function sky() {
-    let c = rgb(ART.sky[layers[0].s]);
-    for (const L of layers.slice(1)) { const e = edge(L), k = e ? ease(e.x / view.cw, 0.25, 0.75) : 1, to = rgb(ART.sky[L.s]); c = c.map((v, i) => v + (to[i] - v) * k); }
+    let c = rgb(look.sky[layers[0].s]);
+    for (const L of layers.slice(1)) { const e = edge(L), k = e ? ease(e.x / view.cw, 0.25, 0.75) : 1, to = rgb(look.sky[L.s]); c = c.map((v, i) => v + (to[i] - v) * k); }
     return c.map(Math.round);
   }
 
   let last = 0;
   function frame(now) {
+    ctx.setTransform(fine, 0, 0, fine, 0, 0); ctx.imageSmoothingEnabled = !!look.smooth;
     const dt = now - last;
     last = t = now;
     windAt = mod(windAt + (still.matches ? 0 : dt / (gust && gustStep() < 34 ? 2.6 : 6)), 1000);
@@ -421,7 +443,7 @@ const Meadow = (() => {
     if (!ride) for (const e of fronts) drawStreaks(e.x - 38);
     if (onTitle || ride) { if (onTitle) drawDrifters(top); drawTitleFlower(view.left - camX, top); }
     if (!onTitle) {
-      if (!ride) { curls(STREAKS.near, home, top, "#FFFFFF", 0.55); if (gust) curls(STREAKS.extra, home, top, "#FFFFFF", 0.55); }
+      if (!ride) { curls(STREAKS.near, home, top, look.windNear, 0.55); if (gust) curls(STREAKS.extra, home, top, look.windNear, 0.55); }
       drawFlower(home, top);
     }
     layers.forEach((L, i) => { const e = i ? edge(L) : null; if (!ART.drift[L.s] || (i < layers.length - 1 && !fronts.length)) return; ctx.save(); if (e) clipTo(e); drawFalling(L.s, top); ctx.restore(); });
@@ -434,45 +456,72 @@ const Meadow = (() => {
   }
 
   /* height: where the picture's bottom edge goes. below: how much more ground there is under it. */
-  function resize({ u, stageLeft, width, height, shorten, below = 0 }) {
+  let fine = 1, size = null;                             // fine: canvas pixels to one of the art's
+  function resize(to) {
+    size = to;
+    const { u, stageLeft, width, height, shorten, below = 0 } = to;
     dip = shorten;
     const left = Math.ceil(stageLeft / u) + 1, ch = Math.ceil(height / u) + 2;
     Object.assign(view, { u, left, cw: left + Math.ceil((width - stageLeft) / u) + 2, ch, all: ch + Math.ceil(below / u) });
-    canvas.width = view.cw; canvas.height = view.all;
+    fine = look.fine(u); view.fine = fine;
+    canvas.width = view.cw * fine; canvas.height = view.all * fine;
     Object.assign(canvas.style, { width: view.cw * u + "px", height: view.all * u + "px", left: stageLeft - left * u + "px", top: height - (ch - 1) * u + "px" });
+  }
+  /* A small picture of the meadow on a canvas of its own, w by h of the art's pixels. */
+  function picture(c, w, h, draw) {
+    const k = look.fine(3), g = c.getContext("2d");
+    if (c.width !== w * k || c.height !== h * k) { c.width = w * k; c.height = h * k; }
+    g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = !!look.smooth; g.globalAlpha = 1;
+    draw(g);
   }
 
   /* The picture on the share card: the flower as it stands, in the spring sun. */
-  function photo(c) {
-    const g = c.getContext("2d"), art = paint(headPixels({ ...flower, mine: flower.mine }, "spring"));
-    g.fillStyle = ART.sky.spring; g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(land.spring[1], 0, -3); g.drawImage(planted.spring[1], 0, -3);
-    for (let y = 46; y < 80; y++) { const dx = Math.round(3 * ((80 - y) / 34) ** 2); for (const [sx, col] of STEM) { g.fillStyle = col; g.fillRect(sx + dx, y - 3, 1, 1); } }
-    g.drawImage(art, 3, -3);
-  }
+  const photo = c => picture(c, 102, 83, g => {
+    g.fillStyle = look.sky.spring; g.fillRect(0, 0, 102, 83);
+    look.backdrop?.(g, "spring", WIDE * HOME, -3, { cw: 102, ch: 83, all: 83, left: 0, small: true, plain: true });     // plain: the name goes on it, so nothing else up there
+    put(look.land.spring[1], 0, -3, g); put(look.planted.spring[1], 0, -3, g);
+    look.stem(g, 0, -3, 46, 80, y => 3 * ((80 - y) / 34) ** 2);
+    put(look.head({ ...flower }, "spring"), 3, -3, g);
+  });
 
   /* The picture on top of the vault's calendar: the meadow in any season, with the flower in full bloom and a little of whatever is falling. */
-  function postcard(c, s, at = c.width / 2, from = 14) {
-    const g = c.getContext("2d"), home = Math.round(at) - CX, head = paint(headPixels({ others: new Set(), mine: null, packed: true }, s));
-    g.fillStyle = ART.sky[s]; g.fillRect(0, 0, c.width, c.height);
+  const postcard = (c, s, w = 151, h = 68, at = w / 2, from = 14) => picture(c, w, h, g => {
+    const home = Math.round(at) - CX;
+    g.fillStyle = look.sky[s]; g.fillRect(0, 0, w, h);
+    look.backdrop?.(g, s, WIDE * HOME, -from, { cw: w, ch: h, all: h, left: home, small: true });
     for (let k = -1; k <= 1; k++) {
       const x = home + WIDE * k, odd = mod(k + 1, 2);
-      g.drawImage(land[s][odd], x, -from);
-      if (s === "summer" && !k) g.drawImage(sun, x, 5 - from);
-      if (k) { if (strewn[s]) g.drawImage(strewn[s][odd], x, -from); g.drawImage(dressing[s], x, -from - TITLE_TOP); }
-      else g.drawImage(planted[s][odd], x, -from);
+      put(look.land[s][odd], x, -from, g);
+      if (s === "summer" && !k && look.sun) put(look.sun, x, 5 - from, g);
+      if (k) { if (look.strewn[s]) put(look.strewn[s][odd], x, -from, g); put(look.dressing[s], x, -from - TITLE_TOP, g); }
+      else put(look.planted[s][odd], x, -from, g);
     }
-    for (let y = 46; y < 80; y++) for (const [sx, col] of STEM) { g.fillStyle = col; g.fillRect(home + sx, y - from, 1, 1); }
-    g.drawImage(head, home, -from);
-    for (const [n, , px, x, y, color] of ART.drift[s] ?? []) { g.fillStyle = color; for (const [qx, qy] of px) g.fillRect(mod(home + x + n * 47, c.width) + qx, mod(y + n * 23, c.height) + qy, 1, 1); }
+    look.stem(g, home, -from, 46, 80, () => 0);
+    put(look.head({ others: new Set(), mine: null, packed: true }, s), home, -from, g);
+    for (const [n, , px, x, y, color] of ART.drift[s] ?? []) look.bit(g, s, px, color, mod(home + x + n * 47, w), mod(y + n * 23, h), 0.5);
+  });
+
+  // ---------- looks to choose from
+  const makers = { meadow: () => pixels() }, made = {};
+  const kit = { WIDE, TALL, HOME, TITLE_TOP, CX, CY, SLOTS, TAU, DARK, SEASONS, STEM, parts, make, mirrored, pair, shape, pixels, seed, slot, mineSlot, mod, ease, still, put, get t() { return t; }, get wind() { return windAt; }, get landed() { return !onTitle && !ride; } };
+  let number = 1;
+  function wear(name) {
+    look = made[name] ??= makers[name](kit);
+    look.number(number); lead = null; touchHead();
+    if (size) resize(size);
   }
+  wear("meadow");
 
   return {
-    number(n) { for (const s in sign) numberOn(sign[s].getContext("2d"), n); },
+    number(n) { number = n; look.number(n); },
+    add(name, maker) { makers[name] = maker; }, wear, get look() { return look; },
     frame, resize, reset, spot, plant, blow, settle, sweep, stand, startRide, photo, postcard,
     get season() { return season(); },
-    /* The season at the middle of the screen, where the buttons are. A new one counts once its edge has blown past. */
-    get here() { return layers.findLast((L, i) => { const e = i ? edge(L) : null; return !e || e.x > view.cw / 2; }).s; },
+    /* The season on its way in, for whatever has to change along with it: the one it covers, how far along it is, and its edge, in the art's pixels. */
+    get front() {
+      const L = layers.at(-1), e = layers.length > 1 ? edge(L) : null;
+      return e && { from: layers.at(-2).s, to: L.s, step: e.step, wide: view.cw, tall: stepTall(), reach: q => stepWide(e, q) };
+    },
     get sky() { return sky(); },
     get sweeping() { return layers.length > 1; },
     /* How far the title's words have ridden, in stage pixels. */

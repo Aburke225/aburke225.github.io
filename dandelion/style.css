@@ -7,6 +7,8 @@
    Safari on an iPhone draws a page behind its floating bar only if nothing on it is "fixed" and nothing cuts it off. So there (.deep) the game is an
    ordinary block that runs on past the end of the page, and dragging is turned off so it stays put. */
 html, body { height: 100%; margin: 0; background: var(--sky, #FFD23F); }
+[data-skin="neon"] { --sky: #120B2E; }                     /* until the skin itself arrives */
+[data-skin="sketch"] { --sky: #FFDD62; }
 html { overflow: hidden; }
 .deep { overflow: visible; overscroll-behavior: none; touch-action: pinch-zoom; }
 body { color: var(--ink); font-family: var(--round); font-variant-ligatures: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
@@ -87,9 +89,9 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 #plant input::placeholder { color: #7A6A50; opacity: 1; }
 #plant input:focus { outline: 3px solid #F2C230; outline-offset: -6px; }
 #plant button { flex: none; padding: 0 18px; }
-#blow, #share { display: block; width: 100%; margin-top: 16px; }
+#blow, #share { position: relative; display: block; width: 100%; margin-top: 16px; }
 #blow:disabled { border-color: rgba(43, 33, 24, .5); background: rgba(255, 246, 214, .35); box-shadow: none; transform: none; cursor: default; }   /* like a season still to come */
-.snow #blow:disabled { border-color: rgba(43, 33, 24, .42); background: #BCC8E2; color: rgba(43, 33, 24, .6); }   /* see-through on snow looks like a white button, so in winter it's icy instead */
+#blow .ice { position: absolute; inset: -3px; display: grid; place-items: center; border: 3px solid rgba(43, 33, 24, .42); background: #BCC8E2; color: rgba(43, 33, 24, .6); }   /* see-through on snow looks like a white button, so in winter it's icy instead */
 
 /* The button glows in a slow golden pulse when it's the only thing left to do. */
 .tap { animation: tap 1.5s steps(1) infinite; }
@@ -163,6 +165,10 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 .skins div { display: grid; gap: 10px; font-size: 20px; line-height: 1; }
 .skins small { display: flex; align-items: center; gap: 8px; font-family: var(--arcade); font-size: 10px; line-height: 1; color: var(--brown); }
 .skins .on small { color: #2F6B2A; }
+.skins li:has(button) { padding: 0; }
+.skins button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px; border: 0; background: transparent; text-align: left; }
+.skins button > img { flex: none; width: 92px; height: 78px; image-rendering: pixelated; }
+.skins button small { color: #2F6B2A; white-space: nowrap; }
 
 /* ---------- the vault, a calendar on the wall */
 .calendar { position: relative; margin-top: 26px; border: 3px solid var(--ink); background: #FFF; box-shadow: 4px 4px 0 var(--ink); }

@@ -13,6 +13,7 @@ const Signs = (() => {
     winter: [["#FFFFFF", 5, 13, 8], ["#FFFFFF", 3, 14, 12], ["#BCCBEA", 11, 14, 4], ["#BCCBEA", 11, 13, 2], ["#FFFFFF", 2, 0, 9], ["#FFFFFF", 13, 0, 3], ["#FFFFFF", 3, 1, 3], ["#FFFFFF", 9, 1, 1]] };
   FOOT.summer = FOOT.spring;
   function small(number, season) {
+    if (Skins.own.small) return Skins.own.small(number, season);
     const text = String(number), hash = number < 100 ? 6 : 0, dots = [], at = 1 + Math.floor((16 - hash - (4 * text.length - 1)) / 2);   // past 99 the number needs the room, like on the big sign
     const write = (rows, wide, x) => { for (let k = 0; k < rows.length; k++) if (rows[k] === "1") dots.push([DARK, x + k % wide, 2 + Math.floor(k / wide), 1]); };
     dots.push([DARK, 1, 0, 17], [DARK, 0, 1, 18, 7], [DARK, 0, 8, 17], [LIGHT, 1, 1, 16], [WOOD, 1, 2, 16, 5], [SHADE, 1, 7, 16], [DARK, 7, 9, 4, 5], ["#B98446", 8, 9, 1, 5], ["#8A5C2E", 9, 9, 1, 5]);
@@ -23,6 +24,7 @@ const Signs = (() => {
 
   // ---------- the wide one, with a word. The letters are real text laid over the wood
   function word(text) {
+    if (Skins.own.word) return Skins.own.word(text);
     const size = text.length > 15 ? 8 : text.length > 11 ? 10 : 12, w = Math.ceil((text.length * size + 22) / 3), mid = Math.floor(w / 2) - 3;
     const blades = [[-5, 2], [-3, 4], [-1, 3], [1, 2], [4, 3], [6, 4], [8, 2]].flatMap(([x, h]) => [[GRASS[1], mid + x, 26 - h, 2, h + 1], [GRASS[0], mid + x, 26 - h, 1, h + 1]]);
     const art = svg(w, 27, 3, [[DARK, mid, 11, 6, 14], [SHADE, mid + 1, 11, 4, 14], [WOOD, mid + 1, 11, 1, 14], [DARK, 1, 0, w - 2, 12], [DARK, 0, 1, w, 10], [WOOD, 1, 1, w - 2, 10], [LIGHT, 1, 1, w - 2, 1], [SHADE, 1, 10, w - 2, 1],

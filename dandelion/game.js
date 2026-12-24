@@ -18,10 +18,11 @@
 
   // ---------- icons
   const pix = (size, box, paths) => `<svg width="${size}" height="${size}" viewBox="0 0 ${box} ${box}" shape-rendering="crispEdges" aria-hidden="true">${paths.map(([d, c]) => `<path d="${d}" fill="${c}"></path>`).join("")}</svg>`;
-  const icon = (kind, size, color) => pix(size, 8, [[ART.icons[kind][0], color || ART.icons[kind][1]]]);
-  const seasonIcon = (s, size) => pix(size, ART.seasonIcons[s][0], ART.seasonIcons[s][1]);
+  const art = name => Skins.own.svg?.[name] ?? ART.svg[name];
+  const icon = (kind, size, color) => Skins.own.icon?.(kind, size, color) ?? pix(size, 8, [[ART.icons[kind][0], color || ART.icons[kind][1]]]);
+  const seasonIcon = (s, size) => Skins.own.season?.(s, size) ?? pix(size, ART.seasonIcons[s][0], ART.seasonIcons[s][1]);
   const OOPS = [["M3 0h2v5h-2zM3 6h2v2h-2z", "#FFD23F"]];
-  const number = u => `<span class="no" role="img" aria-label="Number ${PUZZLE.number}"><svg width="${5 * u}" height="${5 * u}" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true" style="margin: ${u}px ${u * 2}px 0 0"><path d="${ART.hash}" fill="currentColor"></path></svg><span aria-hidden="true">${PUZZLE.number}</span></span>`;
+  const number = u => Skins.own.number?.(u, PUZZLE.number) ?? `<span class="no" role="img" aria-label="Number ${PUZZLE.number}"><svg width="${5 * u}" height="${5 * u}" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true" style="margin: ${u}px ${u * 2}px 0 0"><path d="${ART.hash}" fill="currentColor"></path></svg><span aria-hidden="true">${PUZZLE.number}</span></span>`;
 
   // ---------- the state of play
   const fresh = () => ({ screen: "title", mode: "", round: 0, results: [], words: [] });
@@ -34,13 +35,17 @@
   /* A season is only marked once its result has been shown, and the next one lights up when its clue arrives. */
   let lit = 0;
 
-  // ---------- fixed pieces of the page
-  $("#logo").innerHTML = `<div style="left:26px;bottom:567px">${ART.svg.title}</div><div style="left:350px;bottom:646px">${ART.svg.enn}</div>`
-    + [[342, 629, 0.4], [344, 637, 0.6], [348, 645, 0.85]].map(([x, b, o]) => `<i style="left:${x}px;bottom:${b}px;width:3px;height:3px;background:#2B2118;opacity:${o}"></i>`).join("");
-  for (const b of document.querySelectorAll("#brand, .brand")) b.insertAdjacentHTML("beforeend", ART.svg.trail + ART.svg.smallN);
-  $(".snd").insertAdjacentHTML("beforeend", ART.svg.soundOn + ART.svg.soundOff);
-  $("#cloud").insertAdjacentHTML("afterbegin", ART.svg.cloud);
-  $("#unshare").innerHTML = ART.svg.cross;
+  // ---------- fixed pieces of the page, put up again when the skin changes
+  function pieces() {
+    $("#logo").innerHTML = `<div style="left:26px;bottom:567px">${art("title")}</div><div style="left:350px;bottom:646px">${art("enn")}</div>`
+      + [[342, 629, 0.4], [344, 637, 0.6], [348, 645, 0.85]].map(([x, b, o]) => `<i style="left:${x}px;bottom:${b}px;width:3px;height:3px;background:#2B2118;opacity:${o}"></i>`).join("");
+    for (const old of document.querySelectorAll(":is(#brand, .brand, .snd) svg, #cloud > svg")) old.remove();
+    for (const b of document.querySelectorAll("#brand, .brand")) b.insertAdjacentHTML("beforeend", art("trail") + art("smallN"));
+    $(".snd").insertAdjacentHTML("beforeend", art("soundOn") + art("soundOff"));
+    $("#cloud").insertAdjacentHTML("afterbegin", art("cloud"));
+    $("#unshare").innerHTML = art("cross");
+    menu.innerHTML = art(sheet.hidden ? "bars" : "cross");
+  }
   const STEPS = [["sprout", "Plant a word that fits the prompt.", "#FFF"], ["blown", "Hit Blow. Each season makes the prompt more specific.", "#FFD23F", "#2B2118"],
     ["held", "If your word still fits, your seed holds on and you score.", "#FFF"], ["blown", "If not, it blows away and you plant a new word that fits.", "#E8452C"]];
   const steps = size => STEPS.map(([k, text, bg, c]) => `<li><span style="background:${bg}">${icon(k, size, c)}</span><span>${text}</span></li>`).join("");
@@ -88,7 +93,7 @@
     // on a short screen the title's stem is shorter, so the flying n stays clear of the buttons
     const shorten = Math.ceil(Math.max(0, 766 - H / scale) / 3);
     $("#logo").style.transform = `translateY(${shorten * 3}px)`;
-    Meadow.resize({ u: 3 * scale, stageLeft: x, width: W, height: H + drop, below, shorten });
+    Meadow.resize({ u: 3 * scale, stageLeft: x, width: W, height: H + drop, below, shorten }); frozen = null;
   }
 
   /* Behind an iPhone's clock, and anywhere else the page can't reach, the browser fills the screen with one color. It's kept the color of the sky,
@@ -118,13 +123,15 @@
       return `<li class="${state}">${face}<b aria-hidden="true">${s.toUpperCase()}</b><span class="sr">${title(s)}: ${said}</span></li>`;
     }).join("");
   }
-  const MARKS = { sprout: () => icon("sprout", 16, "#9BD35A"), wind: () => icon("blown", 16, "#FFD23F"), held: () => icon("held", 16, "#B6F07C"), blown: () => icon("blown", 16, "#E8452C"), oops: () => pix(16, 8, OOPS) };
+  const MARKS = { sprout: () => icon("sprout", 16, "#9BD35A"), wind: () => icon("blown", 16, "#FFD23F"), held: () => icon("held", 16, "#B6F07C"), blown: () => icon("blown", 16, "#E8452C"), oops: () => Skins.own.icon?.("oops", 16) ?? pix(16, 8, OOPS) };
+  let said = null;
   function say(mark, text) {
+    said = [mark, text];
     $("#mark").innerHTML = MARKS[mark]();
     $("#mark").className = mark === "wind" || mark === "blown" ? "puff" : "";
     const says = $("#says"), lines = () => $("#banner").offsetHeight > 44;
     says.style.fontSize = ""; says.textContent = text;
-    if (lines()) { says.style.fontSize = "16px"; if (lines()) says.style.fontSize = ""; }   // a message that's a hair too long for one line is set a little smaller
+    if (lines()) { says.style.fontSize = parseFloat(getComputedStyle(says).fontSize) * 16 / 17 + "px"; if (lines()) says.style.fontSize = ""; }   // a message that's a hair too long for one line is set a little smaller
   }
 
   /* What the player can do right now: plant a word, blow, or nothing while the wind is up. */
@@ -136,11 +143,35 @@
     blow.textContent = mode === "done" ? "SEE SCORE" : "BLOW";
     blow.classList.toggle("tap", mode === "ready" || mode === "done");
     blow.disabled = mode === "gust";
+    if (mode === "gust") { blow.append(ice); frozen = null; freeze(); }
     if (planting) {
       input.value = "";
       input.placeholder = game.words.length ? "what fits now?" : "what comes to mind?";
       if (!touch.matches && $("#sheet").hidden) input.focus({ preventScroll: true });
     } else if (mode !== "gust" && $("#sheet").hidden) blow.focus({ preventScroll: true });
+  }
+
+  /* While it rests, the Blow button lets the picture show through. On snow that would look like a button you can press, so there it's iced over.
+     The ice comes and goes with winter's own edge, as it sweeps past behind the button. */
+  const ice = Object.assign(document.createElement("span"), { className: "ice", textContent: "BLOW", hidden: true });
+  let frozen = null;
+  ice.setAttribute("aria-hidden", "true");
+  function freeze() {
+    if (!blow.disabled) return;
+    const f = Meadow.front, now = f ? f.from + f.to + f.step : Meadow.season;
+    if (now === frozen) return;
+    frozen = now;
+    const coming = f?.to === "winter", going = f?.from === "winter";
+    show(ice, f ? coming || going : Meadow.season === "winter");
+    if (!f || coming === going) { ice.style.clipPath = ""; return; }
+    const c = $("#meadow").getBoundingClientRect(), b = blow.getBoundingClientRect(), u = c.width / f.wide, tall = f.tall * u, W = b.width / scale, H = b.height / scale;
+    const within = (v, max) => Math.round(Math.min(max, Math.max(0, v)) * 100) / 100, edge = [];
+    for (let q = Math.floor((b.top - c.top) / tall); q * tall < b.bottom - c.top; q++) {
+      const x = within((c.left + f.reach(q) * u - b.left) / scale, W);
+      for (const y of [q, q + 1]) edge.push([x, within((c.top + y * tall - b.top) / scale, H)]);
+    }
+    const side = coming ? 0 : W;                         // coming in, winter is on the left of the edge. Going out, it's what's left on the right
+    ice.style.clipPath = `polygon(${[[side, 0], ...edge, [side, H]].map(([x, y]) => `${x}px ${y}px`).join(", ")})`;
   }
 
   // ---------- the word beside the seed, and the result that blows past it
@@ -165,7 +196,7 @@
     if (!on) return;
     const p = place(w.label, w.a);
     label.textContent = w.label;
-    Object.assign(label.style, { left: p.left + "px", bottom: p.bottom + "px", fontSize: p.type + "px" });
+    Object.assign(label.style, { left: p.left + "px", bottom: p.bottom + "px", fontSize: p.type * (Skins.own.type ?? 1) + "px" });
   }
   let landed = true;
   let letters = null;                                    // the +20 or BLEW AWAY that rides in on the wind and out again
@@ -432,39 +463,40 @@
   $("#dim").onclick = closeShare;
 
   // ---------- menu
-  const back = `<button type="button" class="back" data-page="menu" aria-label="Back to menu">${ART.svg.back}</button>`;
-  const lock = `${ART.svg.lock}LOCKED`;
+  const back = `<button type="button" class="back" data-page="menu" aria-label="Back to menu"></button>`;
+  const lock = () => `${art("lock")}LOCKED`;
   const PAGES = {
-    menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]]), ["vault", "The Vault"]].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${ART.svg.arrow}</button></li>`).join("")}</ul>
+    menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]]), ["vault", "The Vault"]].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${art("arrow")}</button></li>`).join("")}</ul>
       ${window.claude ? '<div class="host"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>' : ""}`,
     how: () => `<h2>${back}HOW TO PLAY</h2><ul class="steps">${steps(24)}</ul><p class="note">Holding on is worth more each season. A perfect game is 100.</p>
       <ul class="worth">${SEASONS.map((s, i) => `<li>${seasonIcon(s, 18)}<span>${title(s)}</span><b>+${POINTS[i]}</b></li>`).join("")}</ul>${Save.live ? '<p class="fine">While we’re testing, your words and score are saved. Nothing about you is.</p>' : ""}`,
     faq: () => `<h2>${back}FAQ</h2><div class="faq">${[
-      ["Does everyone get the same prompt?", "Yes, and there’s a new one every day. Past ones are in the Vault, at the bottom of the menu."],
       ["Who decides if my word fits?", "Each prompt comes with its own word list. If it’s a close call, your seed holds on."],
       ["What if my word isn’t on the list?", "It costs you nothing. Just try another one."],
-      ["Is there a timer?", "No. Take as long as you like."],
       ["Do I need an account?", "No. Your browser remembers where you left off, so you can come back to it. Another phone or computer starts fresh."],
-      ["What does “Top 10% of players” mean?", "It’s how your score compares with everyone else’s first try at the same dandelion. Until 20 people have finished it, practice players we made up fill in."],
       ...(Save.live ? [["What gets saved?", "While we’re testing, the words you type, so the word lists get better, and your score, so others can see how they compare. Nothing about you is saved."]] : []),
     ].map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join("")}</div>`,
-    vault: () => `<h2>${back}THE VAULT</h2>${Vault.html(ART.svg.arrow, ART.svg.back)}`,
-    puzzles: () => `<h2>${back}PUZZLES</h2><ul class="items week">${PUZZLES.map(p => `<li><button type="button" data-puzzle="${p.number}"${p === PUZZLE ? ' aria-current="true"' : ""}><span>${p.number}</span>${p.open}${ART.svg.arrow}</button></li>`).join("")}</ul>`,
-    skins: () => `<h2>${back}SKINS</h2><ul class="skins"><li class="on"><img src="skin-meadow.png" alt=""><div>Meadow<small>IN USE</small></div></li>
-      <li><img src="skin-neon.png" alt=""><div>Neon arcade<small>${lock}</small></div></li><li><img src="skin-sketch.png" alt=""><div>Sketchbook<small>${lock}</small></div></li></ul>`,
+    vault: () => `<h2>${back}THE VAULT</h2>${Vault.html(art("arrow"), art("back"))}`,
+    puzzles: () => `<h2>${back}PUZZLES</h2><ul class="items week">${PUZZLES.map(p => `<li><button type="button" data-puzzle="${p.number}"${p === PUZZLE ? ' aria-current="true"' : ""}><span>${p.number}</span>${p.open}${art("arrow")}</button></li>`).join("")}</ul>`,
+    skins: () => `<h2>${back}SKINS</h2><ul class="skins">${Skins.LIST.map(({ id, name }) => {
+      const on = id === Skins.worn, row = `<img src="skin-${id}.png" alt=""><div>${name}<small>${on ? "IN USE" : Skins.unlocked ? "TRY IT ON" : lock()}</small></div>`;
+      return `<li${on ? ' class="on"' : ""}>${on || !Skins.unlocked ? row : `<button type="button" data-wear="${id}">${row}</button>`}</li>`;
+    }).join("")}</ul>`,
   };
+  let shown = "menu";
   function page(p) {
-    sheet.innerHTML = PAGES[p](); sheet.scrollTop = 0; sheet.setAttribute("aria-label", title(p));
+    shown = p; sheet.innerHTML = PAGES[p](); sheet.scrollTop = 0;
+    for (const b of sheet.querySelectorAll(".back")) b.innerHTML = art("back"); sheet.setAttribute("aria-label", title(p));
     for (const c of sheet.querySelectorAll("canvas[data-season]")) Meadow.postcard(c, c.dataset.season);
   }
   const aside = e => { const path = e.composedPath(); if (!path.includes(sheet) && !path.includes($("header"))) openMenu(false); };   // a click anywhere else closes it
   function openMenu(on) {
     const lost = document.activeElement === document.body || sheet.contains(document.activeElement);
     show(sheet, on); reveal(); app.onclick = on ? aside : null;
-    menu.innerHTML = on ? ART.svg.cross : ART.svg.bars; menu.setAttribute("aria-label", on ? "Close menu" : "Menu"); menu.setAttribute("aria-expanded", on);
+    menu.innerHTML = art(on ? "cross" : "bars"); menu.setAttribute("aria-label", on ? "Close menu" : "Menu"); menu.setAttribute("aria-expanded", on);
     if (on) { Vault.reset(); page("menu"); } else if (lost) menu.focus({ preventScroll: true });
   }
-  menu.innerHTML = ART.svg.bars;
+  pieces();
   menu.onclick = () => { Sound.wake(); Sound.play("tap"); openMenu(sheet.hidden); };
   sheet.onclick = e => {
     const b = e.target.closest("button");
@@ -474,9 +506,21 @@
       const p = PUZZLES.find(p => p.number === +b.dataset.puzzle), day = b.dataset.day ?? null;
       openMenu(false);
       if (!day || day !== DAY) visit(p, day);                            // the day that's already open is right behind the menu
+    } else if (b.dataset.wear) {
+      const id = next = b.dataset.wear, note = b.querySelector("small");
+      Skins.bring(id).catch(() => { if (next === id) next = null; note.textContent = "COULDN’T LOAD"; });
+      Skins.bring(id).then(() => { ripe = id; }, () => {});
     } else if (b.dataset.turn) { Vault.turn(+b.dataset.turn); page("vault"); (sheet.querySelector(`[data-turn="${b.dataset.turn}"]`) ?? sheet.querySelector("button")).focus({ preventScroll: true }); }
     else { page(b.dataset.page); sheet.querySelector("button")?.focus({ preventScroll: true }); }
   };
+  /* Another skin goes on as soon as it has arrived and the wind is down. */
+  let next = null, ripe = null;
+  function change() {
+    if (!next || ripe !== next || game.mode === "gust" || game.screen === "ride" || !Meadow.landed) return;
+    Skins.wear(next); next = null; pieces();
+    if (game.screen === "round") { tiles(); name(); say(...said); } else if (game.screen === "score") results(true);
+    if (!sheet.hidden) { page(shown); sheet.querySelector(".back")?.focus({ preventScroll: true }); }
+  }
   function setSound(on) { Sound.set(on); $("#sound").checked = on; if (on) Sound.play("tap"); }
   $("#sound").checked = Sound.on;
   $("#sound").onchange = e => setSound(e.target.checked);
@@ -548,7 +592,7 @@
     before = ms; clock += dt;
     for (let due; (due = later.filter(j => j.when <= clock).sort((a, b) => a.when - b.when)[0]); ) { later.splice(later.indexOf(due), 1); due.job(); }
     if (game.screen === "title" && clock > nextSeason && !still.matches) { nextSeason += 8; Meadow.sweep(SEASONS[(SEASONS.indexOf(Meadow.season) + 1) % 4], "title"); if (Sound.running) Sound.play("turn"); }
-    Meadow.frame(clock); paintEdges(); app.classList.toggle("snow", Meadow.here === "winter");
+    change(); Meadow.frame(clock); paintEdges(); freeze();
     if (game.screen === "ride") { const [x, y] = Meadow.travel; $("#title").style.transform = `translate3d(${x}px, ${y}px, 0)`; }
     if (Meadow.landed !== landed) { landed = Meadow.landed; name(); }
     const gone = Meadow.lost, [x, y] = gone || Meadow.sway;
@@ -570,7 +614,8 @@
     if (!p) turnTo(todays(), Today.day()); else if (saved?.game) turnTo(p, saved.day ?? null, saved); else turnTo(p, saved?.day ?? null);
     requestAnimationFrame(ms => { before = ms; frame(ms); });
   }
-  hot?.ready ? hot.ready(start) : start(hot?.data);
-  document.fonts?.ready.then(fit);
+  const wake = () => { if (Skins.worn !== "meadow") pieces(); hot?.ready ? hot.ready(start) : start(hot?.data); };
+  Skins.ready ? Skins.ready.then(wake) : wake();                  // whoever plays in a skin waits for it, so the meadow never flashes by
+  document.fonts?.ready.then(() => { fit(); if ($("#says").style.fontSize) say(...said); });     // a message measured before its font was there is measured again
   window.dandelion = { debug, get game() { return game; }, get clock() { return clock; } };
 }

@@ -5,7 +5,7 @@ const FROM = "https://dandelion-words.andrewburke225.workers.dev/games", key = d
 const $ = s => document.querySelector(s);
 const make = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const SEASONS = ["spring", "summer", "fall", "winter"], POINTS = [10, 20, 30, 40], TONE = ["#FFD23F", "#6FCBEE", "#F6A545", "#D2DBF3", "#A8DA64"];
-const TOPIC = { 1: "Food", 2: "Animal", 3: "Job", 4: "Kitchen", 5: "Sport", 6: "Place", 7: "Wear" };
+const TOPIC = { 1: "Food", 2: "Animal", 3: "Job", 4: "Kitchen", 5: "Sport", 6: "Place", 7: "Wear", 8: "Cold", 9: "Vehicle", 10: "Sky", 11: "Plant", 12: "Body", 13: "Buttons", 14: "School" };
 const many = (n, one, more = one + "s") => `${n} ${n === 1 ? one : more}`;
 let games = [], P = PUZZLES[0];
 

@@ -17,8 +17,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFD23F">
+<script>try { document.documentElement.dataset.skin = localStorage.getItem("dandelion-skin") ?? "meadow"; } catch {}</script>
 <link rel="stylesheet" href="fonts.css?v=2cafdaf4">
-<link rel="stylesheet" href="style.css?v=2c5ad3a7">
+<link rel="stylesheet" href="style.css?v=14de7220">
 </head>
 <body>
 <div id="app" data-screen="title">
@@ -91,19 +92,28 @@
   </div>
 </div>
 
+<!-- The skins. Nothing in here is fetched until one is worn. -->
+<template id="closet">
+<link rel="stylesheet" href="neon.css?v=5b43eb83" data-for="neon">
+<script src="neon.js?v=6f626ab8" data-for="neon"></script>
+<link rel="stylesheet" href="sketch.css?v=2cbe41b6" data-for="sketch">
+<script src="sketch.js?v=656c9937" data-for="sketch"></script>
+</template>
+
 <script src="art.js?v=67b78480"></script>
 <script src="everyday.js?v=3ac65a7c"></script>
-<script src="words.js?v=8f302c07"></script>
+<script src="words.js?v=ff233295"></script>
 <script src="foods.js?v=a03a10d0"></script>
-<script src="topics.js?v=b166150e"></script>
-<script src="puzzles.js?v=8c0f72ff"></script>
-<script src="practice.js?v=c1d79a00"></script>
+<script src="topics.js?v=d5fa550b"></script>
+<script src="puzzles.js?v=85faeacf"></script>
+<script src="practice.js?v=7184ac08"></script>
 <script src="sound.js?v=0cfa54ba"></script>
-<script src="meadow.js?v=7d623524"></script>
-<script src="save.js?v=101d9fac"></script>
-<script src="today.js?v=17414d50"></script>
-<script src="signs.js?v=458d4f04"></script>
+<script src="meadow.js?v=0863aff6"></script>
+<script src="save.js?v=b3e9fe53"></script>
+<script src="today.js?v=d4d8ed00"></script>
+<script src="signs.js?v=a6643111"></script>
 <script src="vault.js?v=f0fbe793"></script>
-<script src="game.js?v=a71a1d41"></script>
+<script src="skins.js?v=f8483a75"></script>
+<script src="game.js?v=ad195493"></script>
 </body>
 </html>
