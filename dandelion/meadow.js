@@ -32,6 +32,8 @@ const Meadow = (() => {
   const make = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c; };
   const mirrored = c => make(c.width, c.height, g => { g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); });
   const pair = c => [mirrored(c), c];                    // [even stretches, odd stretches]
+  /* A picture for every season, each drawn the first time it's needed. */
+  const perSeason = draw => { const o = {}; for (const s of SEASONS) { let made; Object.defineProperty(o, s, { enumerable: true, get: () => (made ??= draw(s)) }); } return o; };
   const shape = (g, parts, dx = 0, dy = 0) => {
     for (const [color, opacity, runs] of parts) {
       g.globalAlpha = opacity; g.fillStyle = color;
@@ -63,24 +65,25 @@ const Meadow = (() => {
      hills(season): its own scenery, and anything else to put in place of what's here. */
   function pixels({ tint = c => c, finish = c => c, hills, ...own } = {}) {
     const shapes = (g, list, part, s) => shape(g, list.map(([c, o, runs]) => [tint(c, part, s), o, runs]));
-    const land = {}, planted = {}, strewn = {}, dressing = {}, under = {}, sign = {}, bare = {};
-    for (const s of SEASONS) {
+    const land = perSeason(s => {
       const colors = ART.colors[s].map((c, i) => (ART.colors.spring[i] === "#E2A92A" ? ART.sky[s] : c));
-      land[s] = hills?.(s) ?? pair(make(WIDE, TALL, g => parts.forEach((p, i) => { if (p >= 0) { g.fillStyle = colors[p]; g.fillRect(i % WIDE, (i / WIDE) | 0, 1, 1); } })));
-      planted[s] = pair(make(WIDE, TALL, g => { shapes(g, ART.leaves, "leaves", s); if (s === "fall") shapes(g, ART.litter, "litter", s); })).map(c => finish(c, "leaves", s));
-      if (s === "fall") strewn[s] = pair(make(WIDE, TALL, g => shapes(g, ART.litterFar, "litter", s))).map(c => finish(c, "litter", s));
-      const plain = make(WIDE, 281, g => shapes(g, ART.dressing[s], "dressing", s));
-      dressing[s] = finish(plain, "dressing", s);
-      bare[s] = make(WIDE, 281, g => shapes(g, ART.sign[s], "sign", s));
-      under[s] = finish(make(WIDE, 60, g => {
-        if (BITS[s]) return BITS[s].forEach(([x, y], n) => {
-          const [, , px, , , color] = ART.drift.fall[n % ART.drift.fall.length];
-          g.fillStyle = tint(s === "fall" ? color : "#BFCDEB", "litter", s);
-          for (const [qx, qy] of s === "fall" ? px : [[0, 0], [2, 0], [1, 1]]) g.fillRect(x + qx, y + qy, 1, 1);
-        });
-        g.translate(WIDE, 0); g.scale(-1, 1); g.drawImage(plain, 0, -216);
-      }), "dressing", s);
-    }
+      return hills?.(s) ?? pair(make(WIDE, TALL, g => parts.forEach((p, i) => { if (p >= 0) { g.fillStyle = colors[p]; g.fillRect(i % WIDE, (i / WIDE) | 0, 1, 1); } })));
+    });
+    const planted = perSeason(s => pair(make(WIDE, TALL, g => { shapes(g, ART.leaves, "leaves", s); if (s === "fall") shapes(g, ART.litter, "litter", s); })).map(c => finish(c, "leaves", s)));
+    const strewn = perSeason(s => (s === "fall" ? pair(make(WIDE, TALL, g => shapes(g, ART.litterFar, "litter", s))).map(c => finish(c, "litter", s)) : null));
+    const plain = perSeason(s => make(WIDE, 281, g => shapes(g, ART.dressing[s], "dressing", s))), dressing = perSeason(s => finish(plain[s], "dressing", s));
+    const under = perSeason(s => finish(make(WIDE, 60, g => {
+      if (BITS[s]) return BITS[s].forEach(([x, y], n) => {
+        const [, , px, , , color] = ART.drift.fall[n % ART.drift.fall.length];
+        g.fillStyle = tint(s === "fall" ? color : "#BFCDEB", "litter", s);
+        for (const [qx, qy] of s === "fall" ? px : [[0, 0], [2, 0], [1, 1]]) g.fillRect(x + qx, y + qy, 1, 1);
+      });
+      g.translate(WIDE, 0); g.scale(-1, 1); g.drawImage(plain[s], 0, -216);
+    }), "dressing", s));
+    /* The sign, with the day's number on it. */
+    const bare = perSeason(s => make(WIDE, 281, g => shapes(g, ART.sign[s], "sign", s)));
+    const numbered = n => perSeason(s => { numberOn(bare[s].getContext("2d"), n, tint("#C99455", "sign", s), tint("#4A2C14", "sign", s)); return finish(bare[s], "sign", s); });
+    let sign = numbered(1);
     /* A single drifting seed, tilted into the wind, at any size. */
     const wisps = {};
     const wisp = size => (wisps[size] ||= finish(make(Math.ceil(11 * size), Math.ceil(12 * size), g => {
@@ -95,8 +98,8 @@ const Meadow = (() => {
     const paint = (px, part = "seed") => finish(make(WIDE, TALL, g => { for (const [k, c] of px) { g.fillStyle = tint(c, part); g.fillRect(xOf(k), yOf(k), 1, 1); } }), part);
     return {
       fine: () => 1, sky: ART.sky, ground: ART.ground, windFar: ART.windFar, windNear: "#FFFFFF",
-      land, planted, strewn, dressing, under, sign, wisp,
-      number(n) { for (const s in bare) { numberOn(bare[s].getContext("2d"), n, tint("#C99455", "sign", s), tint("#4A2C14", "sign", s)); sign[s] = finish(bare[s], "sign", s); } },
+      land, planted, strewn, dressing, under, wisp,
+      get sign() { return sign; }, number(n) { sign = numbered(n); },
       sun: finish(make(WIDE, TALL, g => shapes(g, ART.sun, "sun", "summer")), "sun"),
       streaks: finish(make(60, 281, g => shape(g, [[tint("#FFFFFF", "streaks"), 1, ART.front[0][2]]])), "streaks"),
       head: (flower, s) => paint(headPixels(flower, s)),
@@ -503,10 +506,13 @@ const Meadow = (() => {
 
   // ---------- looks to choose from
   const makers = { meadow: () => pixels() }, made = {};
-  const kit = { WIDE, TALL, HOME, TITLE_TOP, CX, CY, SLOTS, TAU, DARK, SEASONS, STEM, parts, make, mirrored, pair, shape, pixels, seed, slot, mineSlot, mod, ease, still, put, get t() { return t; }, get wind() { return windAt; }, get landed() { return !onTitle && !ride; } };
+  const kit = { WIDE, TALL, HOME, TITLE_TOP, CX, CY, SLOTS, TAU, DARK, SEASONS, STEM, parts, make, mirrored, pair, perSeason, shape, pixels, seed, slot, mineSlot, mod, ease, still, put, get t() { return t; }, get wind() { return windAt; }, get landed() { return !onTitle && !ride; } };
   let number = 1;
   function wear(name) {
+    const first = !made[name];
     look = made[name] ??= makers[name](kit);
+    // the other seasons are drawn while nothing much is going on, so they're ready when the wind brings them
+    if (first) { const mine = look; SEASONS.forEach((s, i) => setTimeout(() => { for (const part of ["land", "planted", "strewn", "dressing", "under", "sign"]) mine[part][s]; mine.ahead?.(s); }, 300 + 250 * i)); }
     look.number(number); lead = null; touchHead();
     if (size) resize(size);
   }

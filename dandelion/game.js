@@ -14,7 +14,7 @@
   // ---------- a clock that pauses with the page, and a list of things to do later
   let clock = 0, before = 0, later = [];
   const at = (seconds, job) => later.push({ when: clock + seconds, job });
-  const debug = { speed: 1 };
+  const debug = { speed: 1, auto: true };
 
   // ---------- icons
   const pix = (size, box, paths) => `<svg width="${size}" height="${size}" viewBox="0 0 ${box} ${box}" shape-rendering="crispEdges" aria-hidden="true">${paths.map(([d, c]) => `<path d="${d}" fill="${c}"></path>`).join("")}</svg>`;
@@ -269,6 +269,7 @@
     go(screen); tiles(); prompt(g.round); name();
     if (screen === "score") return results(true);
     hand(mode);
+    if (mode === "done") onward();
     say(...(mode === "done" ? verdict(!w.gone) : mode === "plant" ? (w ? ["blown", "Your seed blew away."] : ["sprout", "Pick a word to plant."])
       : w.from < g.round ? ["held", "Your seed held on!"] : ["sprout", g.words.length > 1 ? "Your new seed is planted." : "Your seed is planted."]));
   }
@@ -363,7 +364,7 @@
       Sound.play("clue");
       if (end) say(...verdict(holds));
       hand(end ? "done" : holds ? "ready" : "plant");
-      if (end) standing();                                 // asked for early, so it's there when the score is
+      if (end) { standing(); onward(); }                   // standing: asked for early, so it's there when the score is
     });
   }
 
@@ -381,10 +382,15 @@
     return (game.standing ??= Save.others(score).then(real => real && compare(score, made, real)));
   }
 
-  function finish() {
+  /* After the last gust there's only the score left, so it comes by itself once the last clue and the word have had time to sink in.
+     The button goes there right away. With the menu open, the score waits. */
+  const SINK_IN = 4;
+  const onward = () => at(SINK_IN, function go() { if (game.mode === "done") sheet.hidden && debug.auto ? finish(true) : at(1, go); });
+  let guard = 0;                                         // Share comes up right where the button was, so for a moment it doesn't take a tap that was meant for that
+  function finish(byItself) {
     if (game.mode !== "done") return;
     game.mode = "";
-    Sound.play("tap");
+    if (byItself) guard = performance.now() + 900; else Sound.play("tap");
     show($("#panel"), false); show($("#prompt"), false);
     at(still.matches ? 0 : 0.2, () => results());
   }
@@ -531,7 +537,7 @@
   form.onsubmit = e => { e.preventDefault(); enter(); };
   planter.onmousedown = e => e.preventDefault();         // tapping Plant leaves the keyboard up, so the word can still be fixed if it isn't on the list
   blow.onclick = () => (game.mode === "done" ? finish() : gust());
-  $("#share").onclick = openShare;
+  $("#share").onclick = () => { if (performance.now() > guard) openShare(); };
   $("#again").onclick = () => { Sound.play("tap"); visit(todays(), Today.day()); };
   addEventListener("keydown", e => { if (e.key === "Escape") { if (!over.hidden) closeShare(); else if (!sheet.hidden) openMenu(false); } });
   /* An iPhone's keyboard covers the page instead of pushing it up, and Safari would slide the page until the text box is in the middle of what's left.

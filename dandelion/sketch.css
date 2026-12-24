@@ -57,7 +57,7 @@
 }
 
 /* ---------- score */
-[data-skin="sketch"] #plank b { top: 4px; font-size: 20px !important; line-height: 31px; color: var(--ink); letter-spacing: .8px; }
+[data-skin="sketch"] #plank b { top: 4px; line-height: 31px; color: var(--ink); letter-spacing: .8px; }
 [data-skin="sketch"] #cloud { padding-top: 32px; }
 [data-skin="sketch"] #cloud .place { margin-bottom: 6px; font-size: 18px; }
 [data-skin="sketch"] #cloud .place.day { font-size: 24px; }
@@ -92,6 +92,7 @@
 [data-skin="sketch"] .faq h3 { font-family: var(--arcade); font-size: 19px; font-weight: 400; line-height: 1.2; }
 [data-skin="sketch"] .faq p { font-size: 20px; line-height: 1.2; color: var(--brown); }
 [data-skin="sketch"] .skins li { border: 2.5px solid var(--ink); border-radius: 18px 12px 20px 10px / 12px 20px 10px 18px; box-shadow: 1px 2px 0 rgba(43, 33, 24, .5); }
+[data-skin="sketch"] .skins li.on { border-color: #2F6B2A; box-shadow: 1px 2px 0 #2F6B2A; }
 [data-skin="sketch"] .skins img { border-radius: 10px 6px 12px 5px; }
 [data-skin="sketch"] .skins div { gap: 7px; font-size: 24px; white-space: nowrap; }
 [data-skin="sketch"] .skins small { font-size: 14px; letter-spacing: .6px; }

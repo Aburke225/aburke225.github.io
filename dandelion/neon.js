@@ -84,11 +84,12 @@ Meadow.add("neon", kit => {
   }
 
   // ---------- what stays put behind the hills: the sky's bands, the stars, the sun and the floor
-  const skies = {}, suns = {};
-  for (const s of SEASONS) {
+  const skies = kit.perSeason(s => {
     const P = PAL[s], paint = make(WIDE, 50, g => { for (let y = 0; y < 50; y++) for (let x = 0; x < WIDE; x++) { const p = at(x, y), band = SKYROW[p] ?? (y < 15 ? 0 : y < 31 ? 1 : y < 47 ? 2 : 3); g.fillStyle = P.sky[band]; g.fillRect(x, y, 1, 1); } });
-    skies[s] = pair(paint);
-    const R = 25, mix = (a, b, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+    return pair(paint);
+  });
+  const suns = kit.perSeason(s => {
+    const P = PAL[s], R = 25, mix = (a, b, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
     const disc = make(2 * R + 20, 2 * R + 20, g => {
       for (let y = -R; y < R; y++) {
         const half = Math.round(Math.sqrt(R * R - (y + 0.5) ** 2)), k = (y + R) / (2 * R);
@@ -98,13 +99,13 @@ Meadow.add("neon", kit => {
       }
     });
     const big = enlarge(disc), halo = 34 * K, full = big.width + 2 * halo;
-    suns[s] = sized(make(full, full, g => {
+    return sized(make(full, full, g => {
       const soft = g.createRadialGradient(full / 2, full / 2, R * K * 0.8, full / 2, full / 2, full / 2);
       for (const [k, o] of [[0, 0.42], [0.25, 0.2], [0.55, 0.07], [1, 0]]) soft.addColorStop(k, P.sun[2] + Math.round(o * 255).toString(16).padStart(2, "0"));
       g.fillStyle = soft; g.fillRect(0, 0, full, full);
       g.translate(halo, halo); bloom(g, big, 0.35); g.drawImage(big, 0, 0);
     }), full / K, full / K);
-  }
+  });
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const STARS = Array.from({ length: 46 }, () => [Math.floor(random() * WIDE), Math.floor(-112 + random() * 152), 0.35 + random() * 0.65, random() < 0.3 ? random() * 6 + 0.1 : 0]);
@@ -165,6 +166,7 @@ Meadow.add("neon", kit => {
   const each = pick => Object.fromEntries(SEASONS.map(s => [s, pick(PAL[s])]));
   return kit.pixels({
     tint, hills, backdrop, finish: (c, part) => (part === "sun" ? c : lit(c, GLOW[part] ?? 0.5, part === "wisp" ? 8 : 0)),
+    ahead(s) { skies[s]; suns[s]; },
     fine: () => K, sky: each(P => P.sky[0]), ground: each(P => P.floor), windFar: each(P => P.wind), windNear: "#CFE6FF", sun: null,
     /* The stem has a little light of its own. */
     stem(g, x, top, from, foot, bow) {

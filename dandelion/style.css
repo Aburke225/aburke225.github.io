@@ -161,13 +161,13 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 .skins { display: grid; gap: 14px; }
 .skins li { display: flex; align-items: center; gap: 14px; padding: 8px; border: 3px solid var(--ink); background: #FFF; box-shadow: 3px 3px 0 var(--ink); }
 .skins li.on { border-color: #2F6B2A; }
-.skins li > :first-child { flex: none; width: 92px; height: 78px; image-rendering: pixelated; }
+.skins img { flex: none; width: 92px; height: 78px; image-rendering: pixelated; }
 .skins div { display: grid; gap: 10px; font-size: 20px; line-height: 1; }
 .skins small { display: flex; align-items: center; gap: 8px; font-family: var(--arcade); font-size: 10px; line-height: 1; color: var(--brown); }
 .skins .on small { color: #2F6B2A; }
 .skins li:has(button) { padding: 0; }
 .skins button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px; border: 0; background: transparent; text-align: left; }
-.skins button > img { flex: none; width: 92px; height: 78px; image-rendering: pixelated; }
+.skins img:not([src*="meadow"]) { image-rendering: auto; }   /* only the meadow is made of whole pixels */
 .skins button small { color: #2F6B2A; white-space: nowrap; }
 
 /* ---------- the vault, a calendar on the wall */

@@ -59,15 +59,17 @@ Skins.add("sketch", (() => {
     season: (s, size) => svg(size * 1.16, size * 1.16, "24 24", SEASON[s]),
     number: (u, n) => `<span class="no" role="img" aria-label="Number ${n}">#${n}</span>`,
     word(text) {
-      const w = Math.ceil(text.length * 13.2 + 34);
-      return { width: w, html: `${svg(w, 81, `${w} 81`, plank(w, 38, 78, 2.4, blades(w / 2, 79, 1.15)) + `<circle cx="8" cy="10" r="1.5" fill="${INK}"/><circle cx="${w - 8}" cy="30" r="1.5" fill="${INK}"/>`)}<b>${text}</b>` };
+      const size = text.length > 15 ? 15 : text.length > 11 ? 17.5 : 20;
+      g.font = `${size}px "Pangolin"`;
+      const w = Math.ceil(g.measureText(text).width + 0.8 * text.length + 36);
+      return { width: w, html: `${svg(w, 81, `${w} 81`, plank(w, 38, 78, 2.4, blades(w / 2, 79, 1.15)) + `<circle cx="8" cy="10" r="1.5" fill="${INK}"/><circle cx="${w - 8}" cy="30" r="1.5" fill="${INK}"/>`)}<b style="font-size:${size}px">${text}</b>` };
     },
     small: (n, season) => svg(38, 32, "38 32", plank(38, 19, 31, 1.6, season === "winter" ? `<path d="M2 3.4 C6 -.6 14 2 20 .8 C27 -.4 33 .4 36.4 3.2 C30 5.4 26 3.6 20 5 C13 3.8 8 6 2 3.4 Z" fill="#FFFEF8" stroke="${INK}" stroke-width="1"/>` : season === "fall" ? `<path d="M10 30 c2 -3 5 -3 7 0 c-2 2 -5 2 -7 0 Z" fill="#F08A2C" stroke="${INK}" stroke-width="1"/><path d="M22 31 c2 -3 5 -3 7 0 c-2 2 -5 2 -7 0 Z" fill="#E8542C" stroke="${INK}" stroke-width="1"/>` : blades(19, 31, 0.62)) + letter(`#${n}`, 19, 14.8, String(n).length > 2 ? 12.5 : 14, `text-anchor="middle" style="color:${INK}"`, "Pangolin")),
   };
 })());
 
 Meadow.add("sketch", kit => {
-  const { WIDE, TALL, HOME, TITLE_TOP, CX, CY, SLOTS, TAU, SEASONS, parts, make, mod, slot, still } = kit;
+  const { WIDE, TALL, HOME, TITLE_TOP, CX, CY, SLOTS, TAU, SEASONS, parts, make, mod, slot, still, perSeason: each } = kit;
   const INK = "#2B2118", Q = Math.min(6, Math.max(4, Math.round(3 * (window.devicePixelRatio || 1))));      // Q: how fine the drawings are
   const PAL = {
     spring: { sky: ["#FFDD62", "#FFE685", "#FFF0B0"], back: "#C8B4F0", backDark: "#A48ADB", front: "#AB92E2", frontDark: "#8063C6", hills: ["#C6E98F", "#9BD66E", "#74BA50"], bloom: "#FFE14D", tick: 0.75 },
@@ -121,8 +123,6 @@ Meadow.add("sketch", kit => {
   const drawing = (w, h, draw, pad = 0) => Object.assign(make((w + 2 * pad) * Q, (h + 2 * pad) * Q, g => { g.scale(Q, Q); g.translate(pad, pad); draw(g); }), { wide: w + 2 * pad, tall: h + 2 * pad, pad });
   /* Three takes of one drawing. They take turns, so the line breathes the way it does in a hand-drawn film. */
   const takes = (n, draw) => ({ takes: Array.from({ length: n }, (_, i) => draw(i)) });
-  /* Put together only when it's needed, once a season. */
-  const each = build => { const o = {}; for (const s of SEASONS) { let made; Object.defineProperty(o, s, { enumerable: true, get: () => (made ??= build(s)) }); } return o; };
   const both = c => [Object.assign(make(c.width, c.height, g => { g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); }), { wide: c.wide, tall: c.tall, pad: c.pad }), c];
 
   // ---------- the shapes, read off the meadow's own map
@@ -337,7 +337,7 @@ Meadow.add("sketch", kit => {
   const disc = (g, r, alpha = 1) => { g.fillStyle = PUFF; g.globalAlpha = alpha; g.beginPath(); g.arc(CX, CY, r, 0, TAU); g.fill(); g.globalAlpha = 1; };
   const others = f => [...f.others].sort((a, b) => a - b), beside = (a, b) => Math.abs(mod(a - b + Math.PI, TAU) - Math.PI);
   const head = f => takes(3, j => drawing(WIDE, TALL, g => {
-    const list = others(f), full = f.packed, mine = f.mine && !f.mine.hidden ? f.mine.a : null, many = list.length + (f.mine ? 1 : 0) > 12;
+    const full = f.packed, list = full && !f.others.size ? Array.from({ length: SLOTS }, (_, k) => k) : others(f), mine = f.mine && !f.mine.hidden ? f.mine.a : null, many = list.length + (f.mine ? 1 : 0) > 12;
     if (full) disc(g, 14);
     for (const k of list) seedling(g, slot(k), { j, stalk: !full, pen: full ? "#4B4058" : many ? "#3E3447" : INK });
     if (full) {
@@ -399,12 +399,10 @@ Meadow.add("sketch", kit => {
   }
   const streaks = drawing(60, 281, g => { for (let i = 0; i < 62; i++) { const y = 3 + i * 4.5 + 2 * roll(i), x = 2 + 20 * roll(i * 3), l = 14 + 20 * roll(i * 5), tail = roll(i * 7) > 0.55; const p = new Path2D(`M${x} ${y} C${x + l * 0.4} ${y - 0.8} ${x + l * 0.7} ${y + 0.7} ${x + l} ${y}${tail ? ` c3 -0.6 3 -3.2 1 -3.2 c-1.4 0 -1.5 1.6 -0.4 1.8` : ""}`); g.lineCap = "round"; g.strokeStyle = "#FFFEF8"; g.lineWidth = 1.7; g.stroke(p); g.strokeStyle = INK; g.lineWidth = 0.42; g.globalAlpha = 0.75; g.stroke(p); g.globalAlpha = 1; } });
 
-  // the other seasons are drawn while nothing much is going on, so they're ready when the wind brings them
-  SEASONS.forEach((s, i) => setTimeout(() => { land[s]; skies[s]; grounds[s]; planted[s]; dressing[s]; if (s === "fall") strewn.fall; }, 300 + 250 * i));
-
   return {
     fine: u => Math.min(6, Math.max(3, Math.round(u * (window.devicePixelRatio || 1)))), smooth: true,
     sky: Object.fromEntries(SEASONS.map(s => [s, PAL[s].sky[0]])), ground: Object.fromEntries(SEASONS.map(s => [s, PAL[s].hills[2]])), windFar: {}, windNear: "",
+    ahead(s) { skies[s]; grounds[s]; },
     backdrop, land, planted, strewn, dressing, under, sign, number, sun, streaks, wisp, head, titleHead: wholeHead, loose, inner, stem, edge,
     curls(g, list, home, top, opacity, behind, wind, view) { if (!behind) gusts(g, list, home, top, wind, view, "#FFFEF8", 0.62, 0.85); },
     bit(g, s, px, color, x, y, p) {
