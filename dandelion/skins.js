@@ -4,7 +4,6 @@
 const Skins = (() => {
   const LIST = [["meadow", "Meadow"], ["neon", "Neon arcade"], ["sketch", "Sketchbook"]].map(([id, name]) => ({ id, name }));
   const root = document.documentElement, closet = document.getElementById("closet");
-  const unlocked = !Save.live || Save.mine;              // while they're being tried out, only Andrew can wear them
   let worn = "meadow";
   const fetched = { meadow: Promise.resolve() }, pictures = {};
   function bring(id) {
@@ -22,11 +21,11 @@ const Skins = (() => {
   }
   let last = null;
   try { last = localStorage.getItem("dandelion-skin"); } catch {}
-  if (!unlocked || !LIST.some(s => s.id === last)) last = "meadow";
+  if (!LIST.some(s => s.id === last)) last = "meadow";
   root.dataset.skin = last;
   /* The game waits for the skin it was last seen in. If that can't be had, it starts as the meadow. */
   const ready = last === "meadow" ? null : bring(last).then(() => wear(last)).catch(() => { root.dataset.skin = "meadow"; });
-  return { LIST, unlocked, ready, bring, wear, get worn() { return worn; },
+  return { LIST, ready, bring, wear, get worn() { return worn; },
     /* A skin's own fonts, icons and lettering, if it has any. */
     add(id, own) { pictures[id] = own; }, get own() { return pictures[worn] ?? {}; } };
 })();

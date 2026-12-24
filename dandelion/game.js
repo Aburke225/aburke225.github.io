@@ -470,7 +470,6 @@
 
   // ---------- menu
   const back = `<button type="button" class="back" data-page="menu" aria-label="Back to menu"></button>`;
-  const lock = () => `${art("lock")}LOCKED`;
   const PAGES = {
     menu: () => `<h2>MENU</h2><ul class="items">${[["how", "How to play"], ["faq", "FAQ"], ["skins", "Skins"], ...(Save.live ? [] : [["puzzles", "Puzzles (testing)"]]), ["vault", "The Vault"]].map(([p, n]) => `<li><button type="button" data-page="${p}">${n}${art("arrow")}</button></li>`).join("")}</ul>
       ${window.claude ? '<div class="host"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>' : ""}`,
@@ -485,8 +484,8 @@
     vault: () => `<h2>${back}THE VAULT</h2>${Vault.html(art("arrow"), art("back"))}`,
     puzzles: () => `<h2>${back}PUZZLES</h2><ul class="items week">${PUZZLES.map(p => `<li><button type="button" data-puzzle="${p.number}"${p === PUZZLE ? ' aria-current="true"' : ""}><span>${p.number}</span>${p.open}${art("arrow")}</button></li>`).join("")}</ul>`,
     skins: () => `<h2>${back}SKINS</h2><ul class="skins">${Skins.LIST.map(({ id, name }) => {
-      const on = id === Skins.worn, row = `<img src="skin-${id}.png" alt=""><div>${name}<small>${on ? "IN USE" : Skins.unlocked ? "TRY IT ON" : lock()}</small></div>`;
-      return `<li${on ? ' class="on"' : ""}>${on || !Skins.unlocked ? row : `<button type="button" data-wear="${id}">${row}</button>`}</li>`;
+      const on = id === Skins.worn, row = `<img src="skin-${id}.png" alt=""><div>${name}<small>${on ? "IN USE" : "TRY IT ON"}</small></div>`;
+      return `<li${on ? ' class="on"' : ""}>${on ? row : `<button type="button" data-wear="${id}">${row}</button>`}</li>`;
     }).join("")}</ul>`,
   };
   let shown = "menu";
