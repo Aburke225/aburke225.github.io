@@ -87,6 +87,7 @@ const Words = (() => {
     const known = new Map(), not = new Set(list(never).map(letters));
     // a ~ marks a common misspelling: it counts, but it's never what the game suggests
     piles.forEach((pile, fate) => { for (const name of list(pile)) learn(known, name.replace("~", ""), name[0] === "~" ? { fate, slip: true } : { fate }); });
+    for (const { name, ...more } of [...known.values()]) if (/^the /.test(name)) learn(known, name.slice(4), more);      // "the rockies" is read without its "the"
     const fake = text => not.has(letters(text)) || not.has(letters(text).replace(/s$/, ""));
     function read(typed) {
       const { text: all, show } = tidy(typed);
@@ -122,7 +123,25 @@ const Words = (() => {
     return { known, read, suggest: guess };
   }
 
-  return { letters, list, learn, lookup, tidy, label, parts, suggest, sorted };
+  /* The same words, sorted again for other clues. by[n] holds the words that get past exactly n of them. A longer name goes where its last words go,
+     unless it has a place of its own. rest: where a word goes that nobody placed, by the pile it was in. */
+  function resort(piles, by, rest = []) {
+    const place = new Map(), used = new Set(), out = by.map(() => []);
+    by.forEach((pile, n) => { for (const name of list(pile)) place.set(letters(name), n); });
+    piles.forEach((pile, was) => { for (const name of list(pile)) {
+      const w = name.replace("~", "").split(/[ -]/);
+      let n = rest[was] ?? 0;
+      for (let i = 0; i < w.length; i++) {
+        const k = letters(w.slice(i).join(" ")), found = place.get(k) ?? (k.endsWith("s") ? place.get(k.slice(0, -1)) : undefined);
+        if (found !== undefined) { n = found; break; }
+      }
+      used.add(letters(name)); out[n].push(name);
+    } });
+    by.forEach((pile, n) => { for (const name of list(pile)) if (!used.has(letters(name))) out[n].push(name); });      // words the old list never had
+    return out.map(p => p.join(","));
+  }
+
+  return { letters, list, learn, lookup, tidy, label, parts, suggest, sorted, resort };
 })();
 
 if (typeof module !== "undefined") { module.exports = { Words }; globalThis.Words = Words; }

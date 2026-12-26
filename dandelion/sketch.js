@@ -23,12 +23,34 @@ Skins.add("sketch", (() => {
     fall: `<path d="M6 18.6 C4.6 11 9 4.6 20.4 3.4 C21 13.6 15 20 7.4 18.8 Z" fill="#F0792C" transform="translate(.6 .5)"/><g style="color:${INK}">${pen(1.8, "M6 18.4 C4.6 11 9 4.6 20.2 3.2 C20.8 13.4 14.8 19.8 6.6 18.6 M2.8 21.6 C7 16.6 11.4 12 16.2 7.6 M9.6 14.4 L9.4 10 M12.4 11.4 L16.4 11.8")}</g>`,
     winter: `<g style="color:#2F62B8">${pen(1.9, "M12 2 L12 22 M3.4 7 L20.6 17 M3.4 17 L20.6 7 M9.2 3.8 L12 6.4 L14.8 3.8 M9.2 20.2 L12 17.6 L14.8 20.2 M3.6 10.4 L7.2 9.2 L6.4 5.4 M20.4 13.6 L16.8 14.8 L17.6 18.6 M20.4 10.4 L16.8 9.2 L17.6 5.4 M3.6 13.6 L7.2 14.8 L6.4 18.6")}</g>`,
   };
+  const shape = (fill, d, w = 1.6) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/>`, inked = (w, d, c = INK) => `<g style="color:${c}">${pen(w, d)}</g>`;
+  Object.assign(SEASON, {
+    beach: shape("#F6D28A", "M2.6 21.6 C8 18.4 16 18.4 21.4 21.6 Z") + inked(2.6, "M11.6 18.8 C11 14.4 12 11 13.6 8.4") + shape("#6FC060", "M13.6 8 C10 4.2 5.4 4.8 3.2 8.6 C7.2 7.2 10.6 7.4 13.6 8 Z M13.6 8 C16.4 3.2 20.8 4 22.4 7.8 C18.8 6.8 16 7 13.6 8 Z M13.6 8 C9.6 8.4 7.2 11.2 7.4 15 C9.4 11.8 11.2 9.6 13.6 8 Z M13.6 8 C17.4 8.6 19.4 11 19.4 14.4 C17.4 11.4 15.6 9.4 13.6 8 Z", 1.4),
+    forest: inked(2.4, "M12 19 L12 22.8") + shape("#5DB457", "M12 2 L17.2 8.8 L14.8 8.6 L19.2 14.2 L16 14 L20.4 19.6 L3.6 19.6 L8 14 L4.8 14.2 L9.2 8.6 L6.8 8.8 Z"),
+    desert: shape("#6FC060", "M9.8 21.6 L9.8 14.8 C6 14.8 3.8 13 3.8 9.4 C3.8 7 7 7 7 9.4 C7 11.2 7.8 11.6 9.8 11.6 L9.8 5 C9.8 1.8 14.4 1.8 14.4 5 L14.4 13.4 C16.6 13.4 17.2 12.8 17.2 9.6 C17.2 7.2 20.4 7.2 20.4 9.6 C20.4 14.4 18.4 16.6 14.4 16.6 L14.4 21.6 Z") + inked(1.8, "M4 22 C9 21.4 15 22.2 20 21.8"),
+    swamp: inked(1.6, "M8.6 21 C8.4 17 8.6 14 8.6 11 M15.2 21 C15.2 18 15 16 15 13.4 M4.4 21 C5 18 4.6 15.6 3.8 13 M19.4 21 C19 18 19.6 15 20.8 12.6 M8.6 3.6 L8.6 1.6 M15 6 L15 4.2") + shape("#B06E3E", "M7 5.4 C7 3 10.2 3 10.2 5.4 L10 10.4 C10 12.4 7.2 12.4 7.2 10.4 Z M13.4 7.8 C13.4 5.6 16.6 5.6 16.6 7.8 L16.4 12.6 C16.4 14.6 13.6 14.6 13.6 12.6 Z", 1.4) + inked(2, "M2 21.8 C5 20.6 8 23 12 21.8 C16 20.6 19 23 22 21.6", "#3F86C8"),
+    tundra: shape("#93A8EA", "M1.8 20.8 L10.2 4 L15 12 L17 9.4 L22.2 20.8 Z") + shape("#FFFEF8", "M10.2 4 L6.8 10.8 L9 9.8 L10.8 12 L13.4 9.4 Z", 1.4),
+    uk: shape("#F0C876", "M7.6 21.8 L7.8 8.4 L12 1.6 L16.2 8.4 L16.4 21.8 Z") + `<circle cx="12" cy="12" r="2.9" fill="#FFFEF8" stroke="${INK}" stroke-width="1.4"/>` + inked(1.2, "M12 10.4 L12 12.2 L13.3 12.6 M7.8 8.6 L16.2 8.6 M7.8 17.2 L16.4 17.2") + inked(1.9, "M4.6 22 L19.4 22"),
+    france: shape("#B9A6EA", "M12 1.6 C11.8 9.6 9 17 4.4 22 L8.8 22 C9.4 18.6 14.6 18.6 15.2 22 L19.6 22 C15 17 12.2 9.6 12 1.6 Z") + inked(1.6, "M9.8 11.8 L14.2 11.8 M7.4 17 L16.6 17"),
+    egypt: shape("#F6CE7A", "M1.8 20.6 L12 3.6 L22.2 20.6 Z") + shape("#D9963E", "M12 3.6 L14.8 20.6 L22.2 20.6 Z", 1.4) + inked(1, "M7.8 11.6 L12.6 11.4 M5.4 15.8 L13.4 15.8"),
+    china: inked(1.6, "M12 1.4 L12 5 M12 18.4 L12 22.8 M10.2 19 L10.2 21.6 M13.8 19 L13.8 21.6") + shape("#EE5B43", "M12 5 C18.4 5 20.6 8.4 20.6 11.8 C20.6 15.2 18.4 18.6 12 18.6 C5.6 18.6 3.4 15.2 3.4 11.8 C3.4 8.4 5.6 5 12 5 Z") + inked(1.2, "M9.2 5.6 C7.4 9.4 7.4 14.2 9.2 18 M14.8 5.6 C16.6 9.4 16.6 14.2 14.8 18") + shape("#FFD24A", "M8.8 4 L15.2 4 L15.2 6 L8.8 6 Z M8.8 17.6 L15.2 17.6 L15.2 19.6 L8.8 19.6 Z", 1.2),
+    japan: shape("#EE5B43", "M5.6 8 L5 22 L8.2 22 L8.4 8 Z M15.6 8 L15.8 22 L19 22 L18.4 8 Z M4 11.4 L20 11.4 L20 13.8 L4 13.8 Z") + shape("#EE5B43", "M1.4 3.6 C7.6 5.4 16.4 5.4 22.6 3.6 L21.8 7.8 C16 8.8 8 8.8 2.2 7.8 Z"),
+    brazil: shape("#7CC46A", "M2.4 22 C5.6 18 8.6 16.4 12 16.4 C15.4 16.4 18.4 18 21.6 22 Z") + shape("#FFFEF8", "M9.9 17 L10.6 10.2 C7.8 9.8 4.6 8.8 1.8 8 L1.8 5.9 L22.2 5.9 L22.2 8 C19.4 8.8 16.2 9.8 13.4 10.2 L14.1 17 Z", 1.5) + `<circle cx="12" cy="3.6" r="2" fill="#FFFEF8" stroke="${INK}" stroke-width="1.5"/>`,
+  });
   const CLOUD = "M34 152 C14 152 5 139 5 121 C5 102 20 88 40 89 C34 62 54 45 78 50 C86 19 128 5 176 6 C228 4 270 20 280 50 C306 44 325 62 320 88 C341 87 355 102 355 122 C356 142 342 153 322 153 C240 157 130 156 34 152 Z";
   const BOARD = { wood: "#E3B677", post: "#B98A52" };
   /* A plank with a post, w by h, for the end screen and the vault. */
   const plank = (w, h, tall, line, foot) => `<path d="M${w / 2 - h * 0.13} ${h - 1} L${w / 2 - h * 0.12} ${tall} L${w / 2 + h * 0.14} ${tall} L${w / 2 + h * 0.13} ${h - 1}" fill="${BOARD.post}" stroke="${INK}" stroke-width="${line}" stroke-linejoin="round"/>
     <path d="M2.4 3 C${w * 0.3} 1.2 ${w * 0.7} 3.4 ${w - 2.4} 2 C${w - 1.4} ${h * 0.4} ${w - 2.6} ${h * 0.7} ${w - 1.8} ${h - 1.6} C${w * 0.7} ${h - 0.4} ${w * 0.3} ${h - 2.6} 1.8 ${h - 1.4} C2.8 ${h * 0.7} 1.4 ${h * 0.3} 2.4 3 Z" fill="${BOARD.wood}" stroke="${INK}" stroke-width="${line}" stroke-linejoin="round"/>${foot}`;
   const blades = (x, y, k, c = INK) => `<g style="color:${c}">${pen(1.5 * k, `M${x - 9 * k} ${y} l${-2.4 * k} ${-6 * k} M${x - 5 * k} ${y} l${-0.4 * k} ${-8 * k} M${x + 6 * k} ${y} l${0.8 * k} ${-8 * k} M${x + 10 * k} ${y} l${2.6 * k} ${-6 * k}`)}</g>`;
+  /* Medium's surfboard on two bamboo sticks, and hard's street nameplate, just as big. */
+  const surf = (w, h, tall, line, stripes = true) => {
+    const m = h / 2, post = x => shape("#E8B878", `M${x} ${h * 0.86} L${x - 0.4} ${tall} L${x + h * 0.17} ${tall} L${x + h * 0.16} ${h * 0.86} Z`, line), stripe = (x, bow) => `M${x} ${h * 0.09} C${x + bow} ${h * 0.35} ${x + bow} ${h * 0.65} ${x} ${h * 0.92}`;
+    const body = `M${h * 0.06} ${m} C${h * 0.08} ${h * 0.2} ${h * 0.4} ${h * 0.06} ${h * 0.85} ${h * 0.05} C${w * 0.4} ${h * 0.02} ${w - h * 1.4} ${h * 0.03} ${w - h * 0.9} ${h * 0.1} C${w - h * 0.4} ${h * 0.18} ${w - h * 0.12} ${h * 0.36} ${w - 1.4} ${m} C${w - h * 0.12} ${h * 0.66} ${w - h * 0.4} ${h * 0.84} ${w - h * 0.9} ${h * 0.91} C${w - h * 1.4} ${h * 0.98} ${w * 0.4} ${h * 0.98} ${h * 0.85} ${h * 0.96} C${h * 0.4} ${h * 0.94} ${h * 0.08} ${h * 0.8} ${h * 0.06} ${m} Z`;
+    return `${post(w * 0.27)}${post(w * 0.66)}${shape("#FFF6E4", body, line)}${stripes ? inked(line * 1.5, stripe(h * 0.52, -2.6) + stripe(w - h * 0.98, 2.6), "#F2785A") + inked(line * 0.6, stripe(w - h * 0.76, 2), "#F2785A") : ""}`;
+  };
+  const plate = (w, h, tall, line) => { const post = x => shape("#6B7285", `M${x} ${h * 0.9} L${x + 0.3} ${tall} L${x + h * 0.15} ${tall} L${x + h * 0.14} ${h * 0.9} Z`, line);
+    return `${post(h * 0.34)}${post(w - h * 0.5)}${shape("#FFFEFA", `M2 2.6 C${w * 0.3} 1.4 ${w * 0.7} 3 ${w - 1.8} 1.8 C${w - 1.2} ${h * 0.4} ${w - 2.4} ${h * 0.7} ${w - 1.6} ${h - 1.4} C${w * 0.7} ${h - 0.4} ${w * 0.3} ${h - 2.2} 1.6 ${h - 1.2} C2.6 ${h * 0.7} 1.2 ${h * 0.3} 2 2.6 Z`, line)}${inked(line * 0.5, `M${h * 0.15} ${h * 0.16} L${w - h * 0.15} ${h * 0.14} L${w - h * 0.14} ${h * 0.85} L${h * 0.16} ${h * 0.87} Z`)}`; };
   /* A little square of paper grain, repeated over the whole page. */
   const grain = document.createElement("canvas"), g = grain.getContext("2d"); grain.width = grain.height = 360;
   const dots = g.createImageData(360, 360);
@@ -56,15 +78,16 @@ Skins.add("sketch", (() => {
       cloud: svg(360, 162, "360 162", `<path d="${CLOUD}" fill="#FFFEF8" stroke="none" transform="translate(3 3)"/>${pen(3.2, CLOUD, `style="color:${INK}"`)}${pen(1.4, "M46 140 C120 146 220 146 300 141 M330 112 C334 118 334 126 330 132", 'style="color:#B9A8DC"')}`),
     },
     icon: (kind, size, color) => ICONS[kind] && svg(size * 1.12, size * 1.12, "24 24", ICONS[kind](color ?? INKED[kind])),
-    season: (s, size) => svg(size * 1.16, size * 1.16, "24 24", SEASON[s]),
+    season: (s, size) => SEASON[s] && svg(size * 1.16, size * 1.16, "24 24", SEASON[s]),
     number: (u, n) => `<span class="no" role="img" aria-label="Number ${n}">#${n}</span>`,
-    word(text) {
-      const size = text.length > 15 ? 15 : text.length > 11 ? 17.5 : 20;
+    word(text, level = "easy") {
+      const size = text.length > 15 ? 15 : text.length > 11 ? 17.5 : 20, own = level !== "easy";
       g.font = `${size}px "Pangolin"`;
-      const w = Math.ceil(g.measureText(text).width + 0.8 * text.length + 36);
-      return { width: w, html: `${svg(w, 81, `${w} 81`, plank(w, 38, 78, 2.4, blades(w / 2, 79, 1.15)) + `<circle cx="8" cy="10" r="1.5" fill="${INK}"/><circle cx="${w - 8}" cy="30" r="1.5" fill="${INK}"/>`)}<b style="font-size:${size}px">${text}</b>` };
+      const w = Math.ceil(g.measureText(text).width + 0.8 * text.length + (level === "medium" ? 76 : level === "hard" ? 74 : 36));
+      const art = level === "medium" ? surf(w, 38, 78, 2.4) : level === "hard" ? plate(w, 38, 78, 2.4) : plank(w, 38, 78, 2.4, blades(w / 2, 79, 1.15)) + `<circle cx="8" cy="10" r="1.5" fill="${INK}"/><circle cx="${w - 8}" cy="30" r="1.5" fill="${INK}"/>`;
+      return { width: w, html: `${svg(w, 81, `${w} 81`, art)}<b${own ? ` class="on-${level === "medium" ? "board" : "plate"}"` : ""} style="font-size:${size}px">${text}${level === "hard" ? "<i>SW1</i>" : ""}</b>` };
     },
-    small: (n, season) => svg(38, 32, "38 32", plank(38, 19, 31, 1.6, season === "winter" ? `<path d="M2 3.4 C6 -.6 14 2 20 .8 C27 -.4 33 .4 36.4 3.2 C30 5.4 26 3.6 20 5 C13 3.8 8 6 2 3.4 Z" fill="#FFFEF8" stroke="${INK}" stroke-width="1"/>` : season === "fall" ? `<path d="M10 30 c2 -3 5 -3 7 0 c-2 2 -5 2 -7 0 Z" fill="#F08A2C" stroke="${INK}" stroke-width="1"/><path d="M22 31 c2 -3 5 -3 7 0 c-2 2 -5 2 -7 0 Z" fill="#E8542C" stroke="${INK}" stroke-width="1"/>` : blades(19, 31, 0.62)) + letter(`#${n}`, 19, 14.8, String(n).length > 2 ? 12.5 : 14, `text-anchor="middle" style="color:${INK}"`, "Pangolin")),
+    small: (n, season, level = "easy") => svg(38, 32, "38 32", (level === "medium" ? surf(38, 19, 31, 1.6, false) : level === "hard" ? plate(38, 19, 31, 1.6) : plank(38, 19, 31, 1.6, season === "winter" ? `<path d="M2 3.4 C6 -.6 14 2 20 .8 C27 -.4 33 .4 36.4 3.2 C30 5.4 26 3.6 20 5 C13 3.8 8 6 2 3.4 Z" fill="#FFFEF8" stroke="${INK}" stroke-width="1"/>` : season === "fall" ? `<path d="M10 30 c2 -3 5 -3 7 0 c-2 2 -5 2 -7 0 Z" fill="#F08A2C" stroke="${INK}" stroke-width="1"/><path d="M22 31 c2 -3 5 -3 7 0 c-2 2 -5 2 -7 0 Z" fill="#E8542C" stroke="${INK}" stroke-width="1"/>` : blades(19, 31, 0.62))) + letter(`#${n}`, 19, 14.8, String(n).length > 2 ? 12.5 : 14, `text-anchor="middle" style="color:${INK}"`, "Pangolin")),
   };
 })());
 
@@ -77,6 +100,23 @@ Meadow.add("sketch", kit => {
     fall: { sky: ["#FAB25C", "#FCC57F", "#FDD9A8"], back: "#C8B4F0", backDark: "#A48ADB", front: "#AB92E2", frontDark: "#8063C6", hills: ["#EED277", "#C9BE61", "#97A04F"], bloom: null, tick: 0.6 },
     winter: { sky: ["#BCCBEF", "#CFDAF4", "#E1E8FA"], back: "#A9B8E6", backDark: "#8294D2", front: "#8C9EDA", frontDark: "#6477BF", hills: ["#FFFFFF", "#EEF3FD", "#F8FAFF"], bloom: null, tick: 0.4 },
   };
+  /* The places of medium and hard. Their drawings (place-<name>-sketch.webp) leave the sky open. wash: what the strokes in it are done with. ground: what goes on under the drawing. */
+  const PLACES = {
+    beach: { sky: ["#8FD6F2", "#AEE2F6", "#CDEEFA"], wash: "#3F9CC8", ground: "#F2DDA9" },
+    forest: { sky: ["#A9D8A0", "#C4E6B4", "#DDF2CC"], wash: "#3F8A4A", ground: "#8CCF7C" },
+    desert: { sky: ["#C3A2E0", "#F0A8AE", "#FFD392"], wash: "#8A4FA8", ground: "#F5B879" },
+    swamp: { sky: ["#F0957A", "#FFB878", "#FFDD9A"], wash: "#C8503C", ground: "#85C47E" },
+    tundra: { sky: ["#A3AEEA", "#BFCAF4", "#DDE6FC"], wash: "#5A6CC0", ground: "#C6D5F6" },
+    uk: { sky: ["#A9BAD8", "#C2D0E4", "#DDE6F1"], wash: "#5A74A0", ground: "#929EB7" },
+    france: { sky: ["#C4A8E6", "#F1B8D0", "#FFD9BC"], wash: "#9A5CB0", ground: "#F3C4CD" },
+    egypt: { sky: ["#8CD0EA", "#B9E4EA", "#F2ECC4"], wash: "#3F9CC8", ground: "#F5C37A" },
+    china: { sky: ["#9484D6", "#B79CE2", "#EFB4CE"], wash: "#5A3EA8", ground: "#C3B1E7" },
+    japan: { sky: ["#9ACBF3", "#C0DFF8", "#F8DFE9"], wash: "#4A8AC8", ground: "#9DDD85" },
+    brazil: { sky: ["#7CC5F1", "#A6DAF6", "#D0EEFA"], wash: "#2F86C0", ground: "#90D37C" },
+  };
+  Object.assign(PAL, PLACES);
+  /* Something for every season and every place, made the first time it's needed. */
+  const every = draw => { const o = {}; for (const s of Object.keys(PAL)) { let made; Object.defineProperty(o, s, { enumerable: true, get: () => (made ??= draw(s)) }); } return o; };
 
   // ---------- the hand
   const roll = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };       // always the same "random" number for the same n
@@ -253,14 +293,14 @@ Meadow.add("sketch", kit => {
     for (let y = y0, n = 0; y < y1; n++) { const w = 3.4 + 2.6 * roll(seed + n), a = roll(seed * 5 + n), b = roll(seed * 9 + n) * TAU; g.globalAlpha = alpha * a; g.lineWidth = w + 0.9; g.beginPath(); for (let x = -2; x <= WIDE + 2; x += 6) { const q = y + 0.9 * Math.sin(x / WIDE * TAU + b) + 0.35 * Math.sin(3 * x / WIDE * TAU + 2 * b); x < 0 ? g.moveTo(x, q) : g.lineTo(x, q); } g.stroke(); y += w; }
     g.globalAlpha = 1;
   };
-  const SKY_FROM = -170, skies = each(s => drawing(WIDE, 250, g => {
+  const SKY_FROM = -170, skies = every(s => drawing(WIDE, 250, g => {
     const P = PAL[s];
     g.translate(0, -SKY_FROM);
     P.sky.forEach((c, i) => { if (!i) return; g.fillStyle = c; g.beginPath(); g.moveTo(-2, 90); for (let x = -2; x <= WIDE + 2; x += 2) g.lineTo(x, [0, 13, 30][i] + 1.1 * Math.sin(2 * x / WIDE * TAU + i) + 0.7 * Math.sin(5 * x / WIDE * TAU + 2 * i)); g.lineTo(WIDE + 2, 90); g.fill(); });
-    washes(g, SKY_FROM + 2, 80, s === "winter" ? "#8FA3D8" : s === "summer" ? "#3F9CC8" : s === "fall" ? "#D9701E" : "#E0A020", 3, 0.11);
+    washes(g, SKY_FROM + 2, 80, P.wash ?? (s === "winter" ? "#8FA3D8" : s === "summer" ? "#3F9CC8" : s === "fall" ? "#D9701E" : "#E0A020"), 3, 0.11);
     washes(g, SKY_FROM + 4, 80, "#FFFFFF", 8, 0.2);
   }));
-  const grounds = each(s => drawing(WIDE, 190, g => washes(g, 0, 190, s === "winter" ? "#A9BBE6" : "#2F6B2A", 21, s === "winter" ? 0.12 : 0.16)));
+  const grounds = every(s => drawing(WIDE, 190, g => washes(g, 0, 190, PLACES[s] ? "#6B5A8E" : s === "winter" ? "#A9BBE6" : "#2F6B2A", 21, s === "winter" ? 0.12 : 0.16)));
   const dressing = each(s => drawing(WIDE, 281, g => {
     cloud(g, 48, 14.6, 21, 6, 4); cloud(g, 8, 26.6, 21, 6, 9); cloud(g, 6, 118.6, 21, 9, 2); cloud(g, 107, 111.6, 20, 8, 6);
     if (PAL[s].bloom) FARTHER.forEach(([x, y], i) => flower(g, x, y, PAL[s].bloom, i + 20));
@@ -284,7 +324,7 @@ Meadow.add("sketch", kit => {
   function backdrop(g, s, camX, top, view) {
     const { cw, all, left, small } = view, first = Math.floor((camX - left) / WIDE), last = Math.floor((camX - left + cw) / WIDE);
     for (let k = first; k <= last; k++) { const x = left + WIDE * k - camX; kit.put(skies[s], x, top + SKY_FROM, g); if (top + 104 < all) kit.put(grounds[s], x, top + 104, g); }
-    for (let k = first; k <= last; k++) if (k === HOME && (small ? !view.plain : kit.landed)) kit.put(nearClouds, left + WIDE * k - camX, top - 8, g);
+    for (let k = first; k <= last; k++) if (k === HOME && !PLACES[s] && (small ? !view.plain : kit.landed)) kit.put(nearClouds, left + WIDE * k - camX, top - 8, g);
     if (kit.landed && !small) gusts(g, FAR, left - camX + WIDE * HOME, top, kit.wind, view, INK, 0.5, 0.5);
   }
 
@@ -391,6 +431,41 @@ Meadow.add("sketch", kit => {
   function number(n) { day = n; for (const s of SEASONS) signs[s] = null; }
   const sign = Object.create(null); for (const s of SEASONS) Object.defineProperty(sign, s, { get: () => (signs[s] ??= takes(2, () => drawing(WIDE, 281, g => board(g, s)))) });
 
+  /* A place's own sign, with the number in the same hand. */
+  const LIGHT = new Set(["#FFE9B0", "#F4EBC4", "#FFFFFF", "#FFE48E"]);
+  const numbered = (sign, digits, text, p) => Object.assign(make(sign.width, sign.height, g => {
+    const k = sign.width / sign.wide;
+    g.drawImage(sign, 0, 0); g.scale(k, k); g.translate(sign.pad + 21.6 + (p.x ?? 0), sign.pad + p.y - 200 + 4); if (p.slant) g.rotate(-1 / 14);
+    g.font = `${text.length > 2 ? 9.6 : 11.4}px "Pangolin", cursive`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+    if (LIGHT.has(p.ink)) { g.strokeStyle = INK; g.lineWidth = 1.7; g.strokeText(`#${text}`, 0, 0); g.fillStyle = "#FFFDF2"; } else g.fillStyle = INK;
+    g.fillText(`#${text}`, 0, 0);
+  }), { wide: sign.wide, tall: sign.tall, pad: sign.pad });
+
+  /* What's in the air over some of the places: rain, snow, sand and fireflies. */
+  function air(g, name, t, x0, y0, view, still) {
+    if (name === "uk" && !still) {                         // rain, and a splash wherever a drop lands on the ground
+      const tall = view.ch + 16, wide = view.cw + 60; g.lineCap = "round";
+      for (const [share, fast, color, w, much, long, from] of [[330, 118, "#5A78AE", 0.36, 0.5, 2.6, 0], [330, 172, "#2F4F8C", 0.55, 0.72, 4.6, 500]]) {
+        g.strokeStyle = color; g.lineWidth = w; g.globalAlpha = much; g.beginPath();
+        for (let i = from, n = from + Math.round(wide * tall / share); i < n; i++) { const y = (roll(i + 0.5) * tall + t * fast * (0.86 + 0.28 * roll(i + 0.2))) % tall - 10, x = (roll(i) * wide + y * 0.35) % wide - 30, l = long * (0.75 + 0.6 * roll(i + 0.8)); g.moveTo(x, y); g.lineTo(x + 0.35 * l, y + l); }
+        g.stroke();
+      }
+      g.strokeStyle = "#2F4F8C"; g.lineWidth = 0.42;
+      for (let i = 0, n = Math.round(view.cw / 7); i < n; i++) { const p = t / 0.5 + roll(i + 0.1), k = Math.floor(p), q = p - k; if (q > 0.75) continue; const x = view.cw * roll(i * 3.1 + k * 1.7), y = y0 + 253 + 74 * roll(i * 5.3 + k * 2.9) ** 1.2, d = 0.8 + 2.2 * q; g.globalAlpha = 0.8 * (1 - q); g.beginPath(); g.moveTo(x - d * 0.6, y - d * 0.5); g.lineTo(x - d * 1.2, y - d * 1.1); g.moveTo(x + d * 0.6, y - d * 0.5); g.lineTo(x + d * 1.2, y - d * 1.1); g.moveTo(x, y - d * 0.8); g.lineTo(x, y - d * 1.5); g.stroke(); }
+      g.globalAlpha = 1;
+    } else if (name === "tundra" && !still) {              // snow
+      const tall = view.ch + 16, wide = view.cw + 40; g.fillStyle = "#FFFEF8"; g.strokeStyle = "#5A6CC0"; g.lineWidth = 0.3;
+      for (const [share, fast, size, sway, from] of [[400, 14, 0.62, 3, 0], [560, 24, 1.2, 7, 500]]) {
+        g.beginPath(); for (let i = from, n = from + Math.round(wide * tall / share); i < n; i++) { const y = (roll(i + 0.5) * tall + t * fast * (0.8 + 0.4 * roll(i + 0.2))) % tall - 8, x = (roll(i) * wide + y * 0.18 + sway * Math.sin(t * (0.5 + 0.5 * roll(i + 0.8)) + i) + wide) % wide - 20, r = size * (0.8 + 0.4 * roll(i + 0.6)); g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); }
+        g.fill(); g.globalAlpha = 0.8; g.stroke(); g.globalAlpha = 1;
+      }
+    } else if ((name === "desert" || name === "egypt") && !still) {
+      const wide = view.cw + 60; g.strokeStyle = name === "desert" ? "#A8502C" : "#A87428"; g.lineCap = "round"; g.lineWidth = 0.4;
+      for (let i = 0, n = Math.round(wide / 12); i < n; i++) { const x = (roll(i) * wide + t * (30 + 34 * roll(i + 0.7))) % wide - 30, y = y0 + 254 + 64 * roll(i + 0.3) + 2 * Math.sin(t * 1.7 + i), l = 2.5 + 3.5 * roll(i + 0.4); g.globalAlpha = 0.25 + 0.3 * roll(i + 0.1); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y - 0.5, x + l, y); g.stroke(); }
+      g.globalAlpha = 1;
+    } else if (name === "swamp") Places.glow(t, x0, y0, view, still, (x, y, a) => { g.globalAlpha = a; g.fillStyle = "rgba(255, 240, 120, .45)"; g.beginPath(); g.arc(x, y, 2.3, 0, TAU); g.fill(); g.fillStyle = "#FFF6A8"; g.strokeStyle = "#7A6A1E"; g.lineWidth = 0.32; g.beginPath(); g.arc(x, y, 0.95, 0, TAU); g.fill(); g.stroke(); g.globalAlpha = 1; });
+  }
+
   /* The front of a new season: a rough edge, like the end of a brush stroke. */
   function edge(g, e, { all }) {
     g.moveTo(-5, -5); g.lineTo(e.x, -5);
@@ -401,12 +476,15 @@ Meadow.add("sketch", kit => {
 
   return {
     fine: u => Math.min(6, Math.max(3, Math.round(u * (window.devicePixelRatio || 1)))), smooth: true,
-    sky: Object.fromEntries(SEASONS.map(s => [s, PAL[s].sky[0]])), ground: Object.fromEntries(SEASONS.map(s => [s, PAL[s].hills[2]])), windFar: {}, windNear: "",
+    sky: Object.fromEntries(Object.entries(PAL).map(([s, P]) => [s, P.sky[0]])), ground: Object.fromEntries(Object.entries(PAL).map(([s, P]) => [s, P.ground ?? P.hills[2]])), windFar: {}, windNear: "",
+    places: true, numbered, air,
     ahead(s) { skies[s]; grounds[s]; },
     backdrop, land, planted, strewn, dressing, under, sign, number, sun, streaks, wisp, head, titleHead: wholeHead, loose, inner, stem, edge,
     curls(g, list, home, top, opacity, behind, wind, view) { if (!behind) gusts(g, list, home, top, wind, view, "#FFFEF8", 0.62, 0.85); },
     bit(g, s, px, color, x, y, p) {
       if (s === "fall") return leaf(g, x, y, p * 9 + px.length, 0.92, LEAF[px.length % 4]);
+      if (s === "japan") { g.save(); g.translate(x, y); g.rotate(p * 7 + px.length); g.fillStyle = color; g.strokeStyle = "#A8406A"; g.lineWidth = 0.28; g.beginPath(); g.ellipse(0, 0, 1.35, 0.8, 0, 0, TAU); g.fill(); g.stroke(); return g.restore(); }
+      if (PLACES[s]) return leaf(g, x, y, p * 9 + px.length, 0.92, color);
       const r = px.length > 1 ? 1.05 : 0.7; g.fillStyle = "#FFFFFF"; g.strokeStyle = "#6477BF"; g.lineWidth = 0.3; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.stroke();
     },
   };

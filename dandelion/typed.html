@@ -27,6 +27,8 @@ main.wrap { padding-block: 28px 56px; }
 h2 { margin-top: 36px; font-size: 17px; }
 .soft { margin-top: 10px; color: var(--soft); max-width: 40em; }
 
+#levels { display: flex; gap: 10px; margin-bottom: 14px; }
+#levels .chip { flex: 1; font-size: 17px; }
 #week { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; }
 .chip { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; border: 2px solid var(--line); border-radius: 8px; background: #2A221C; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
 .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -63,6 +65,7 @@ h2 { margin-top: 36px; font-size: 17px; }
   <p id="sum" role="status">Loading…</p>
 </div></header>
 <main class="wrap" id="page" hidden>
+  <div id="levels" role="radiogroup" aria-label="Level"></div>
   <div id="week" role="radiogroup" aria-label="Puzzle"></div>
   <div id="card"><p id="line"></p><p id="answer"></p></div>
   <p id="games"></p>
@@ -86,12 +89,15 @@ h2 { margin-top: 36px; font-size: 17px; }
   <ol class="rank" id="made"></ol>
 </main>
 <script src="everyday.js?v=3ac65a7c"></script>
-<script src="words.js?v=ff233295"></script>
+<script src="words.js?v=7a084051"></script>
 <script src="foods.js?v=a03a10d0"></script>
 <script src="topics.js?v=d5fa550b"></script>
 <script src="puzzles.js?v=85faeacf"></script>
+<script src="puzzles2.js?v=56187766"></script>
+<script src="modes.js?v=8ae13272"></script>
 <script src="likely.js?v=b551dad1"></script>
-<script src="practice.js?v=7184ac08"></script>
-<script src="typed.js?v=0ffc4458"></script>
+<script src="likely2.js?v=158d3665"></script>
+<script src="practice.js?v=48b250ec"></script>
+<script src="typed.js?v=f7807de8"></script>
 </body>
 </html>

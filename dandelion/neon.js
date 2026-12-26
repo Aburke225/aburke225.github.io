@@ -18,6 +18,23 @@ Meadow.add("neon", kit => {
       front: ["#1D2F66", "#182856"], frontDark: "#111D42", lineFront: "#E9F4FF", hills: ["#335089", "#2A4378"], lines: ["#DDF2FF", "#96CCFF"], floor: "#16245A", haze: "#4A6FC4", grid: "#96CCFF", sun: ["#FFFFFF", "#D3E6FF", "#8FB4FF"],
       bloom: ["#FFFFFF", "#DDF2FF", "#96CCFF"], wind: "#8FB4FF" },
   };
+  /* The places of medium and hard. Their pictures (place-<name>-neon.webp) leave the sky and the ground open for this skin's own. at: where the sun stands, if it matters. */
+  const PLACES = {
+    beach: { sky: ["#07142F", "#0A2046", "#0D3260", "#11497C"], floor: "#1A1238", haze: "#7A3F8C", grid: "#FFC63D", sun: ["#FFF3A0", "#FFB03D", "#FF4FA8"], wind: "#5FC4FF" },
+    forest: { sky: ["#07180F", "#0A2416", "#0E3320", "#12452A"], floor: "#0A1F1E", haze: "#1F6B4A", grid: "#62E35C", sun: ["#FFF7B0", "#FFE14D", "#FF9A3D"], wind: "#4CB07A" },
+    desert: { sky: ["#160A33", "#2A1048", "#45175A", "#6B2160"], floor: "#220C2C", haze: "#A03A5A", grid: "#FF7A3D", sun: ["#FFE96B", "#FF8A3D", "#F0365A"], wind: "#C75A78" },
+    swamp: { sky: ["#170B36", "#2C124C", "#4A1A5E", "#73265F"], floor: "#0C1F2C", haze: "#5A2F7C", grid: "#3DF2C0", sun: ["#FFF3A0", "#FFB03D", "#FF4FA8"], wind: "#C77FE0", at: [74, 40] },
+    tundra: { sky: ["#070E2C", "#0B1840", "#102658", "#163670"], floor: "#111C48", haze: "#3F66BC", grid: "#96CCFF", sun: ["#FFFFFF", "#D3E6FF", "#8FB4FF"], wind: "#8FB4FF" },
+    uk: { sky: ["#0C1230", "#141C44", "#1E2A5A", "#2B3C74"], floor: "#121636", haze: "#4A5FA8", grid: "#7FB4FF", sun: ["#EAF2FF", "#A9C5F7", "#7F6BFF"], wind: "#8FB4FF" },
+    france: { sky: ["#160C36", "#26124C", "#3E1A62", "#602470"], floor: "#1C0E34", haze: "#9A3F8C", grid: "#FF8AD8", sun: ["#FFE9A8", "#FF9A6B", "#FF4FA8"], wind: "#C77FE0" },
+    egypt: { sky: ["#061630", "#08264A", "#0B3E66", "#105A80"], floor: "#241630", haze: "#B0702F", grid: "#FFC63D", sun: ["#FFF7B0", "#FFD24D", "#FF7A3D"], wind: "#5FB4D8" },
+    china: { sky: ["#180C44", "#2A1664", "#432488", "#6A34A4"], floor: "#241040", haze: "#C2486A", grid: "#FF5A4D", sun: ["#FFE96B", "#FF8A3D", "#F0365A"], wind: "#A86BE0", at: [82, 58] },
+    japan: { sky: ["#0B1236", "#141C50", "#232C70", "#363F90"], floor: "#10203A", haze: "#7A4F9C", grid: "#FF9AD0", sun: ["#FFD0DC", "#FF6A8A", "#F0365A"], wind: "#8FA4FF" },
+    brazil: { sky: ["#061434", "#0A2452", "#0E3A74", "#145698"], floor: "#0D1636", haze: "#1F7F8C", grid: "#2EE6FF", sun: ["#FFF7B0", "#FFC63D", "#FF7A3D"], wind: "#5FC4FF" },
+  };
+  Object.assign(PAL, PLACES);
+  /* Something for every season and every place, made the first time it's needed. */
+  const every = draw => { const o = {}; for (const s of Object.keys(PAL)) { let made; Object.defineProperty(o, s, { enumerable: true, get: () => (made ??= draw(s)) }); } return o; };
 
   // ---------- light
   const sized = (c, wide, tall) => Object.assign(c, { wide, tall });
@@ -84,11 +101,11 @@ Meadow.add("neon", kit => {
   }
 
   // ---------- what stays put behind the hills: the sky's bands, the stars, the sun and the floor
-  const skies = kit.perSeason(s => {
+  const skies = every(s => {
     const P = PAL[s], paint = make(WIDE, 50, g => { for (let y = 0; y < 50; y++) for (let x = 0; x < WIDE; x++) { const p = at(x, y), band = SKYROW[p] ?? (y < 15 ? 0 : y < 31 ? 1 : y < 47 ? 2 : 3); g.fillStyle = P.sky[band]; g.fillRect(x, y, 1, 1); } });
     return pair(paint);
   });
-  const suns = kit.perSeason(s => {
+  const suns = every(s => {
     const P = PAL[s], R = 25, mix = (a, b, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
     const disc = make(2 * R + 20, 2 * R + 20, g => {
       for (let y = -R; y < R; y++) {
@@ -122,8 +139,9 @@ Meadow.add("neon", kit => {
       g.fillRect(n * WIDE + from + x, top + y, 2 / 3, 2 / 3);
     }
     g.globalAlpha = 1;
-    const sun = suns[s];
-    g.drawImage(sun, left + SUN[0] - sun.wide / 2, top + SUN[1] + 15 * low - sun.tall / 2, sun.wide, sun.tall);
+    const sun = suns[s], [sx, sy] = P.at ?? SUN;
+    if (PLACES[s]) { g.fillStyle = P.sky[3]; g.fillRect(0, top + 50, cw, 37); }         // what's behind the hills in the meadow can be seen here
+    g.drawImage(sun, left + (PLACES[s] ? sx + (WIDE - 2 * sx) * low : sx) - sun.wide / 2, top + sy + (PLACES[s] ? 0 : 15 * low) - sun.tall / 2, sun.wide, sun.tall);     // a place is seen mirrored on the title
     // the floor: lines that run to a point in the middle, and rows that crowd together toward it
     const y0 = top + 87, eye = top + EYE, mid = left + 65;
     if (y0 > all) return;
@@ -163,10 +181,13 @@ Meadow.add("neon", kit => {
     return TINT[part]?.[c] ?? c;
   };
 
-  const each = pick => Object.fromEntries(SEASONS.map(s => [s, pick(PAL[s])]));
+  const each = pick => Object.fromEntries(Object.entries(PAL).map(([s, P]) => [s, pick(P)]));
   return kit.pixels({
     tint, hills, backdrop, finish: (c, part) => (part === "sun" ? c : lit(c, GLOW[part] ?? 0.5, part === "wisp" ? 8 : 0)),
     ahead(s) { skies[s]; suns[s]; },
+    places: true,
+    /* The day's number on a place's sign, lit up like the one on the meadow's. */
+    numbered(sign, digits) { const glow = lit(digits("#FFE14D"), 0.7), at = sign.pad * K; return sized(Object.assign(make(sign.width, sign.height, g => { g.drawImage(sign, 0, 0); g.drawImage(glow, at, at); }), { pad: sign.pad }), sign.wide, sign.tall); },
     fine: () => K, sky: each(P => P.sky[0]), ground: each(P => P.floor), windFar: each(P => P.wind), windNear: "#CFE6FF", sun: null,
     /* The stem has a little light of its own. */
     stem(g, x, top, from, foot, bow) {

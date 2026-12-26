@@ -131,7 +131,7 @@ function soundscape(ac, out) {
   /* Every one was set to seem as loud as Blow. Measured with a model of human hearing (ISO 532-1), on headphones and on a phone's small speaker,
      and checked against a plain sound-meter reading. Without this the tunes seemed about twice as loud as the wind.
      All the wind has since been turned up until it seemed 20% louder, measured the same way, and the constant wind another 10%. These stayed where they were. */
-  const LEVEL = { tap: 1, plant: 0.45, no: 1.6, held: [0.45, 0.37, 0.33, 0.285], lost: 0.47, clue: 0.78, score: points => (points >= 100 ? 0.265 : points >= 50 ? 0.455 : 0.8) };
+  const LEVEL = { tap: 1, plant: 0.45, no: 1.6, held: [0.45, 0.37, 0.33, 0.285, 0.255, 0.23], lost: 0.47, clue: 0.78, score: points => (points >= 100 ? 0.265 : points >= 50 ? 0.455 : 0.8) };
   /* A word becomes a seed: a soft pop. */
   function plant() {
     const at = now(), o = ac.createOscillator(), g = gain(0);
@@ -145,7 +145,7 @@ function soundscape(ac, out) {
   }
   /* The seed held on. Every season adds one note, so a long run climbs higher and higher. */
   function held(season) {
-    const tune = [392, 523.25, 659.25, 783.99, 1046.5].slice(0, 2 + season), at = now() + 0.02, v = LEVEL.held[season];
+    const tune = [392, 523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].slice(0, 2 + season), at = now() + 0.02, v = LEVEL.held[season];
     tune.forEach((f, i) => note(f, at + i * 0.11, v * (i === tune.length - 1 ? 0.34 : 0.24), i === tune.length - 1 ? 1.5 : 0.8, (i - 1.5) * 0.12));
     note(tune[tune.length - 1] * 1.5, at + tune.length * 0.11, 0.07 * v, 1.4);
   }

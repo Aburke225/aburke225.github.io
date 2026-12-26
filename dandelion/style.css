@@ -39,6 +39,10 @@ header { position: absolute; top: 14px; left: 20px; right: 20px; display: flex; 
 header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10px; pointer-events: auto; }
 #brand, .brand { display: flex; align-items: flex-end; font-family: var(--arcade); font-size: 16px; line-height: 1; }
 [data-screen="title"] #brand, [data-screen="ride"] #brand { visibility: hidden; }
+#brand { position: relative; }
+#brand > * { display: flex; align-items: flex-end; }
+#brand > [data-tone="light"][hidden] { display: flex !important; visibility: hidden; }     /* it still holds the place of the other */
+#brand > [data-tone="dark"] { position: absolute; left: 0; bottom: 0; color: var(--paper); white-space: nowrap; }
 .snd input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .snd .off, .snd input:not(:checked) ~ .on { display: none; }
 .snd input:not(:checked) ~ .off { display: block; }
@@ -48,11 +52,41 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 #title { position: absolute; inset: 0; pointer-events: none; }
 #title > * { pointer-events: auto; }
 #logo { position: absolute; left: 0; bottom: 0; width: 100%; pointer-events: none; }
-#logo > * { position: absolute; }
+#logo > * { position: absolute; left: 0; bottom: 0; width: 390px; height: 780px; }     /* once for each color, see tones() in game.js */
+#logo > * > * { position: absolute; }
 .nfloat { animation: nfloat 2.8s steps(1) infinite; }
 @keyframes nfloat { 0% { transform: translate(0, 0) } 25% { transform: translate(2px, -4px) } 50% { transform: translate(4px, -6px) } 75% { transform: translate(2px, -2px) } }
 #start { position: absolute; left: 16px; right: 16px; bottom: 28px; }
 .big { width: 100%; height: 60px; border: 3px solid var(--ink); background: var(--gold); box-shadow: 4px 4px 0 var(--ink); font-family: var(--arcade); font-size: 16px; }
+
+/* ---------- the three levels: side by side on the end screen and in the menu, behind one button on the title */
+.levels { display: flex; height: 39px; border: 3px solid var(--ink); background: var(--paper); box-shadow: 3px 3px 0 var(--ink); }
+.levels button { position: relative; flex: 1; display: grid; gap: 4px; align-content: center; justify-items: center; padding: 3px 0 0; border: 0; background: transparent; }
+.levels button::after { content: ""; position: absolute; inset: -7px 0; }             /* a little more to aim at */
+.levels button + button { border-left: 3px solid var(--ink); }
+.levels b { font-family: var(--arcade); font-size: 10px; font-weight: 400; line-height: 1; }
+.levels small { font-size: 14px; line-height: 12px; }
+.levels .going { padding-top: 2px; font-family: var(--arcade); font-size: 8px; line-height: 10px; }     /* the other font's 5 looks like an S */
+.levels :is([aria-pressed="true"], [aria-checked="true"]) { background: var(--ink); color: var(--gold); }
+.levels :is([aria-pressed="true"], [aria-checked="true"]) small { color: var(--paper); }
+.levels :focus-visible { z-index: 1; outline-offset: -1px; }
+/* the title's: one button, and the three under each other when it's open */
+#level { position: absolute; right: 0; bottom: 100%; margin-bottom: 12px; }
+#pick { position: relative; display: flex; align-items: center; gap: 9px; height: 39px; padding: 0 10px 0 13px; border: 3px solid var(--ink); background: var(--paper); box-shadow: 3px 3px 0 var(--ink); }
+#pick b { font-family: var(--arcade); font-size: 11px; font-weight: 400; line-height: 1; }
+#pick i { display: block; width: 14px; height: 8px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 100% 25%, 86% 25%, 86% 50%, 71% 50%, 71% 75%, 57% 75%, 57% 100%, 43% 100%, 43% 75%, 29% 75%, 29% 50%, 14% 50%, 14% 25%, 0 25%); }
+#pick[aria-expanded="true"] i { transform: scaleY(-1); }
+#pick::after { content: ""; position: absolute; inset: -9px -8px -7px -12px; }          /* a little more to aim at */
+#drop { position: absolute; right: 0; bottom: 100%; z-index: 3; display: grid; width: 232px; height: auto; margin-bottom: 8px; }
+#drop[hidden] { display: none; }
+#drop button { display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 13px; }
+#drop button::after { content: none; }
+#drop button + button { border-left: 0; border-top: 3px solid var(--ink); }
+#drop b { font-size: 11px; } #drop small { font-size: 17px; } #drop small i { font: 11px/1 var(--arcade); } #drop .going { padding: 0; font-size: 10px; }
+#below .levels { margin-top: 14px; }
+#sheet .levels { height: 44px; margin-bottom: 18px; background: #FFF; }
+#sheet .tabs { height: 38px; margin-bottom: 0; }
+
 .steps { display: grid; gap: 14px; }
 .steps li { display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 1.3; }
 .steps li > span:first-child { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 3px solid var(--ink); background: #FFF; }
@@ -66,6 +100,13 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 #tiles li b { height: 9px; font-family: var(--arcade); font-size: 9px; font-weight: 400; line-height: 1; }
 #tiles li i { font-family: var(--arcade); font-size: 15px; font-style: normal; line-height: 18px; }
 #tiles .next { border-color: rgba(43, 33, 24, .5); background: rgba(255, 246, 214, .35); box-shadow: none; }
+/* On medium and hard the stops still to come are there twice, for light places and for dark ones. */
+#tiles .toned { position: relative; display: block; min-width: 0; border-color: transparent; background: none; }
+#tiles .toned > [data-tone] { position: absolute; inset: -3px; display: grid; gap: 5px; align-content: center; justify-items: center; border: 3px solid rgba(43, 33, 24, .5); background: rgba(255, 246, 214, .52); }
+#tiles .toned > [data-tone="dark"] { border-color: rgba(255, 246, 214, .55); background: rgba(24, 16, 34, .8); color: var(--paper); }
+[data-level="medium"] #tiles { gap: 6px; } [data-level="medium"] #tiles li { min-width: 0; }
+[data-level="hard"] #tiles { gap: 4px; } [data-level="hard"] #tiles li { min-width: 0; border-width: 2px; } [data-level="hard"] #tiles b { font-size: 8px; }
+[data-level="hard"] #tiles .toned > [data-tone] { inset: -2px; border-width: 2px; }
 #tiles .now { background: var(--paper); }
 #tiles .held { background: #D9F2B4; color: #1F5A1C; }
 #tiles .blown { background: var(--red); color: #FFF; }
@@ -92,6 +133,7 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 #blow, #share { position: relative; display: block; width: 100%; margin-top: 16px; }
 #blow:disabled { border-color: rgba(43, 33, 24, .5); background: rgba(255, 246, 214, .35); box-shadow: none; transform: none; cursor: default; }   /* like a season still to come */
 #blow .ice { position: absolute; inset: -3px; display: grid; place-items: center; border: 3px solid rgba(43, 33, 24, .42); background: #BCC8E2; color: rgba(43, 33, 24, .6); }   /* see-through on snow looks like a white button, so in winter it's icy instead */
+#blow .night { position: absolute; inset: -3px; display: grid; place-items: center; border: 3px solid #857A98; background: #2A2138; color: #B9AECB; }
 
 /* The button glows in a slow golden pulse when it's the only thing left to do. */
 .tap { animation: tap 1.5s steps(1) infinite; }
@@ -117,6 +159,9 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 #plank > * { animation: rise .5s steps(9) .15s backwards; }
 #plank svg { display: block; }
 #plank b { position: absolute; left: 0; right: 0; top: 6px; font-family: var(--arcade); font-weight: 400; line-height: 27px; text-align: center; color: #4A2C14; }
+#plank .on-board { top: 7px; right: 12px; color: #1B4A5E; }
+#plank .on-plate { top: 6px; color: #16161E; }
+#plank .on-plate i { margin-left: 8px; font-size: 8px; font-style: normal; color: #C8202C; vertical-align: 2px; }
 @keyframes rise { from { transform: translateY(81px) } }
 #cloud { position: absolute; top: 132px; left: 15px; width: 360px; height: 162px; padding-top: 36px; text-align: center; color: var(--plum); font-family: var(--arcade); line-height: 1; }
 #cloud > svg { position: absolute; left: 0; top: 0; }
@@ -133,8 +178,10 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 #words li > :nth-child(2) { display: flex; gap: 7px; }
 #words li svg { flex: none; }
 #words li > :last-child { margin-left: auto; }
+#words.many li { height: 21px; }
 #share { margin-top: 14px; }
-#next { display: flex; align-items: center; justify-content: center; height: 44px; margin-top: 14px; color: #FFF; font-size: 16px; }
+#next { display: flex; align-items: center; justify-content: center; height: 32px; margin-top: 8px; color: #FFF; font-size: 16px; }
+[data-level="medium"] #next { color: var(--ink); }          /* white doesn't show on sand */
 #clock { margin-left: 4px; font-family: var(--arcade); font-size: 12px; }   /* the other font's 5 looks like an S */
 
 /* ---------- menu, right under its button */
@@ -155,6 +202,8 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 .worth { display: flex; gap: 8px; }
 .worth li { flex: 1; display: grid; gap: 8px; justify-items: center; padding: 10px 0; border: 3px solid var(--ink); background: #FFF; font-size: 15px; line-height: 1; }
 .worth b { font-family: var(--arcade); font-size: 12px; font-weight: 400; }
+.worth.n5 { gap: 6px; } .worth.n5 span { font-size: 14px; }
+.worth.n6 { gap: 4px; } .worth.n6 li { min-width: 0; border-width: 2px; } .worth.n6 span { font-size: 13px; } .worth.n6 b { font-size: 10px; }
 .faq { display: grid; gap: 16px; }
 .faq h3 { margin-bottom: 4px; font-size: 19px; font-weight: 700; line-height: 1.25; }
 .faq p { font-size: 17px; line-height: 1.35; }
@@ -186,6 +235,7 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 .calendar td button { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 1px; border: 0; background: transparent; }
 .hung i, .today i { color: var(--ink) !important; }
 .hung.spring { background: #FFF0B5; } .hung.summer { background: #D3EFFA; } .hung.fall { background: #FCDDB4; } .hung.winter { background: #CDD8F2; }   /* the season's own sky, lighter */
+.hung.medium { background: #D3EFF0; } .hung.hard { background: #DDE3EE; }
 .hung button:active svg { transform: translateY(1px); }
 .today { background: var(--gold); }
 .calendar td button:focus-visible { z-index: 1; outline-offset: -1px; }
@@ -202,7 +252,10 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 .picture .brand { position: absolute; left: 14px; top: 16px; }
 .stub { padding: 12px; border-top: 3px solid var(--ink); }
 .stub > p { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-family: var(--arcade); font-size: 18px; line-height: 1; }
+.stub .number { display: flex; align-items: center; gap: 12px; }
+.stub small { font-size: 11px; }
 .marks { display: flex; gap: 6px; }
+[data-level="hard"] .marks { gap: 4px; } [data-level="hard"] .marks span { min-width: 0; border-width: 2px; font-size: 10px; }
 .marks span { flex: 1; display: grid; gap: 7px; justify-items: center; padding: 9px 0 8px; border: 3px solid var(--ink); background: #D9F2B4; color: #1F5A1C; font-family: var(--arcade); font-size: 11px; line-height: 1; }
 .marks .blown { background: var(--red); color: #FFF; }
 .flat { display: block; width: 100%; height: 54px; margin-top: 12px; padding: 0 8px; border: 3px solid var(--ink); background: #FFF; box-shadow: 3px 3px 0 var(--ink); font-family: var(--arcade); font-size: 12px; line-height: 1.3; }

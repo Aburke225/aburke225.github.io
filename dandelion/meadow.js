@@ -1,5 +1,5 @@
 "use strict";
-/* Draws the meadow: four seasons of scenery, the dandelion, its seeds and the wind.
+/* Draws the meadow: four seasons of scenery, the dandelion, its seeds and the wind. The other levels' places are pictures of their own (places.js), put in its stead.
    One art pixel is one canvas pixel, and the canvas is enlarged on screen, so everything stays crisp.
 
    The world is a row of 130-wide stretches of hills. Every other stretch is mirrored so the hills join up.
@@ -160,15 +160,15 @@ const Meadow = (() => {
     }
   }
   const mineSlot = a => mod(Math.round(a / TAU * SLOTS), SLOTS);
-  const full = (px, gold) => { for (const [c, , runs] of ART.head) for (let i = 0; i < runs.length; i += 3) for (let n = 0; n < runs[i + 2]; n++) px.set(id(runs[i] + n, runs[i + 1]), c === "#D99E22" ? gold : c); };
+  const full = (px, gold, plum = "#4A3B6C") => { for (const [c, , runs] of ART.head) for (let i = 0; i < runs.length; i += 3) for (let n = 0; n < runs[i + 2]; n++) px.set(id(runs[i] + n, runs[i + 1]), c === "#D99E22" ? gold : c === "#4A3B6C" ? plum : c); };
 
   function headPixels(f, season) {
-    const px = new Map(), gold = ART.seedShade[season];
-    if (f.packed) full(px, gold);
+    const px = new Map(), place = look.places ? null : Places.of(season), gold = place?.shade ?? ART.seedShade[season] ?? ART.seedShade.spring, plum = place?.shade ?? "#4A3B6C";
+    if (f.packed) full(px, gold, plum);
     else {
       const seeds = [...f.others].sort((a, b) => a - b).map(k => seed(slot(k), false)), solid = new Set();
       for (const s of seeds) { for (const k of s.stalk) solid.add(k); for (const k of s.tuft) solid.add(k); }
-      for (const k of solid) if (!solid.has(k + 1001)) px.set(k + 1001, isSky(xOf(k) + 1, yOf(k) + 1) ? gold : "#4A3B6C");
+      for (const k of solid) if (!solid.has(k + 1001)) px.set(k + 1001, isSky(xOf(k) + 1, yOf(k) + 1) ? gold : plum);
       for (const s of seeds) for (const k of s.stalk) px.set(k, H2);
       if (f.others.size + (f.mine ? 1 : 0) > 12) fluff(px, f.mine ? [...f.others, mineSlot(f.mine.a)].sort((a, b) => a - b) : [...f.others].sort((a, b) => a - b));
       for (const s of seeds) for (const k of s.tuft) px.set(k, shade(xOf(k), yOf(k), 14.5) === HW ? HW : H1);
@@ -209,6 +209,8 @@ const Meadow = (() => {
   const calm = () => (still.matches ? 2 : ART.calm[Math.floor(mod(t - calmFrom, 3.8) / 3.8 * 12)]);
   const gustStep = () => Math.floor((t - gust.t0) * 10);
   const lean = () => (gust ? (still.matches ? 2 : ART.gust[Math.min(gustStep(), 59)]) : calm());
+  /* The same wind, a moment ago: it gets to things farther along a little later. */
+  function leaned(late) { const q = t - late; return gust && q >= gust.t0 ? ART.gust[Math.min(Math.floor((q - gust.t0) * 10), 59)] : ART.calm[Math.floor(mod(q - calmFrom, 3.8) / 3.8 * 12)]; }
 
   /* Where a loose seed is, n steps after it let go. The wind gets hold of it slowly, then takes it. */
   function flight(go, i, step) {
@@ -259,10 +261,12 @@ const Meadow = (() => {
     return px;
   }
 
-  /* Starts a gust. holds: does the player's seed stay on? nextSpot: where a new seed will land if it doesn't. */
-  function blow({ holds, nextSpot, round }) {
+  /* How many ordinary seeds each gust leaves, and how much room it clears around the player's, in games of four, five and six rounds. */
+  const LEFT = { 4: [17, 11, 4, 0], 5: [19, 14, 9, 4, 0], 6: [20, 16, 12, 8, 4, 0] }, ROOM = { 4: [35, 50, 50, 360], 5: [32, 42, 50, 50, 360], 6: [30, 36, 46, 50, 50, 360] };
+  /* Starts a gust. holds: does the player's seed stay on? nextSpot: where a new seed will land if it doesn't. of: how many rounds there are. */
+  function blow({ holds, nextSpot, round, of = 4 }) {
     const before = { others: new Set(flower.others), mine: flower.mine, packed: flower.packed };
-    const go = leavers(holds ? flower.mine.a : nextSpot ?? 0, [35, 50, 50, 360][round], [17, 11, 4, 0][round]).sort((a, b) => Math.cos(slot(b)) - Math.cos(slot(a)));
+    const go = leavers(holds ? flower.mine.a : nextSpot ?? 0, ROOM[of][round], LEFT[of][round]).sort((a, b) => Math.cos(slot(b)) - Math.cos(slot(a)));
     const order = go.map(k => ({ a: slot(k), mine: false }));
     if (!holds) order.splice(2, 0, { a: before.mine.a, mine: true });
     const count = before.others.size + 1;
@@ -303,7 +307,39 @@ const Meadow = (() => {
 
   // ---------- drawing
   let onTitle = true, ride = null, resting = 0, dip = 0;       // dip: how much shorter the title's stem is, on short screens
+  let petOut = true;                                     // each place has a small animal
+  const skyOf = s => look.sky[s] ?? Places.of(s)?.sky;
+  /* A place's own picture, put up side by side, every other one mirrored. camX, top and v say where, the way a skin's backdrop is told. Until it has arrived there's its sky and its ground.
+     between: something to draw after the sky and before the picture, for skins whose pictures leave the sky open. */
+  function putPlace(s, camX, top, v, g = ctx, between = null) {
+    const x = v.left - camX + WIDE * HOME - Places.ROUNDS, y = top - Places.OVER, pics = Places.drawn(s)?.pics;
+    g.fillStyle = skyOf(s); g.fillRect(0, 0, v.cw, v.all);
+    g.fillStyle = look.ground[s] ?? Places.of(s).ground; g.fillRect(0, y + Places.TALL - 1, v.cw, v.all);
+    if (look.places) look.backdrop(g, s, camX, top, v);
+    between?.();
+    if (pics) for (let k = Math.floor(-x / Places.WIDE); x + Places.WIDE * k < v.cw; k++) {
+      const at = x + Places.WIDE * k, odd = mod(k, 2);
+      if (!odd || pics[1]) { put(pics[odd], at, y, g); continue; }
+      const c = pics[0], q = c.width / Places.WIDE;       // a skin's are big, so there's only the one, turned over as it's drawn. Its lettering is turned back
+      g.save(); g.translate(at + Places.WIDE, 0); g.scale(-1, 1); put(c, 0, y, g); g.restore();
+      for (const [fx, fy, w, h] of Places.of(s).flips ?? []) if (fy + h <= c.tall) g.drawImage(c, fx * q, fy * q, w * q, h * q, at + Places.WIDE - fx - w, y + fy, w, h);
+    }
+    if (v !== view) hang(s, x, y, v, g);
+  }
+  /* China's lanterns, in front of everything that far back. Only the wind in the game itself moves them, not in a small picture. */
+  function hang(s, x, y, v, g) { for (let k = Math.floor(-x / Places.WIDE); x + Places.WIDE * k < v.cw; k++) Places.hang(g, s, x + Places.WIDE * k, y, v, mod(k, 2), v === view && !still.matches ? leaned : null, look.smooth); }
+  function drawPlace(s, camX, top) {
+    const p = Places.of(s), home = view.left - camX + WIDE * HOME, x = home - Places.ROUNDS, y = top - Places.OVER, far = !onTitle && !ride, wind = look.places && look.windFar[s];
+    putPlace(s, camX, top, view, ctx, far && wind ? () => curls(STREAKS.far, home, top, wind, 1) : null);
+    const pet = petOut && Places.drawn(s)?.pet;
+    if (pet) { put(pet, x + p.beast[3], y + p.beast[4]); Places.flutter(ctx, s, x + p.beast[3], y + p.beast[4], still.matches ? null : leaned, windAt, look.smooth ? view.fine : 0); }
+    if (!onTitle) put(look.planted.spring[1], home, top);
+    if (onTitle || ride) { put(look.planted.spring[0], view.left - camX, top); const sign = Places.sign(s, number, look.numbered); if (sign) put(sign, view.left - camX + 8, top - TITLE_TOP + 200); }
+    if (far && p.open && !look.places) curls(STREAKS.far, home, top, p.curl, 0.8, (sx, sy) => { const w = Places.WIDE, at = sx + Places.ROUNDS, k = Math.floor(at / w), lx = mod(at, w), ly = sy + Places.OVER; return ly >= 0 && ly < Places.TALL && p.open[ly * w + (mod(k, 2) ? w - 1 - lx : lx)]; });
+    hang(s, x, y, view, ctx);
+  }
   function drawLand(s, camX, top) {
+    if (Places.of(s)) return drawPlace(s, camX, top);
     const { cw, ch, left } = view;
     ctx.fillStyle = look.sky[s]; ctx.fillRect(0, 0, cw, ch);
     ctx.fillStyle = look.ground[s]; ctx.fillRect(0, top + TALL - 1, cw, view.all);
@@ -331,7 +367,8 @@ const Meadow = (() => {
       const at = Math.floor(mod((windAt + f) * 160 + n * 160 + n * 37, span)) - 24 + x - (view.cw > 160 ? view.left : 0);
       for (const [px, py] of ART[kind]) {
         const sx = at + px, sy = y + py;
-        if (behind) { const k = Math.floor(sx / WIDE), lx = mod(sx, WIDE); if (!open[sy * WIDE + (mod(k, 2) ? WIDE - 1 - lx : lx)]) continue; }
+        if (behind instanceof Function) { if (!behind(sx, sy)) continue; }
+        else if (behind) { const k = Math.floor(sx / WIDE), lx = mod(sx, WIDE); if (!open[sy * WIDE + (mod(k, 2) ? WIDE - 1 - lx : lx)]) continue; }
         ctx.fillRect(home + sx, top + sy, 1, 1);
       }
     }
@@ -340,7 +377,8 @@ const Meadow = (() => {
   const drawFar = (s, home, top) => curls(STREAKS.far, home, top, look.windFar[s], 1, true);
 
   function drawFalling(s, top) {                         // leaves in fall, snow in winter
-    const list = ART.drift[s];
+    (look.air ?? Places.air)(ctx, s, t, view.left - Math.floor(cam.x) + WIDE * HOME - Places.ROUNDS, top - Places.OVER, view, still.matches);
+    const list = ART.drift[s] ?? Places.falls(s);
     if (!list || still.matches) return;
     const spread = view.cw > 150 ? Math.ceil(view.left / WIDE) : 0;
     for (const [k, delay, px, x, y, color] of list) {
@@ -390,13 +428,13 @@ const Meadow = (() => {
   // ---------- the ride from the title into round 1
   const RIDE = 3.92;
   const curve = x => { let a = 0, b = 1, m = x; const f = (u, p, q) => 3 * (1 - u) ** 2 * u * p + 3 * (1 - u) * u * u * q + u ** 3; for (let i = 0; i < 24; i++) { m = (a + b) / 2; if (f(m, 0.4, 0.3) < x) a = m; else b = m; } return f(m, 0, 1); };
-  function startRide(done) { ride = { t0: t, done, swept: season() === "spring", from: season() }; onTitle = false; }
+  function startRide(done, to = "spring") { ride = { t0: t, done, to, swept: season() === to, from: season() }; onTitle = false; }
   function moveCamera() {
     if (!ride) return;
     const k = Math.min(1, (t - ride.t0) / RIDE), e = still.matches ? 1 : curve(k);
     cam.x = WIDE * HOME * e; cam.b = TITLE_B - (TITLE_B - ROUND_B) * e;
-    if (!ride.swept && t - ride.t0 > 1.08) { ride.swept = true; sweep("spring", "ride"); }
-    if (k >= 1 || still.matches) { const { done } = ride; resting = t; ride = null; cam.x = WIDE * HOME; cam.b = ROUND_B; if (season() !== "spring") stand("spring"); done(); }
+    if (!ride.swept && t - ride.t0 > 1.08) { ride.swept = true; sweep(ride.to, "ride"); }
+    if (k >= 1 || still.matches) { const { done, to } = ride; resting = t; ride = null; cam.x = WIDE * HOME; cam.b = ROUND_B; if (season() !== to) stand(to); done(); }
   }
   let lead = null;
   const FLOCK = [[0, 0, 14, 6], [-70, -80, 16, 3], [40, 70, 18, 3], [-110, 110, 20, 4], [60, -120, 22, 3], [-20, 190, 26, 3]];
@@ -417,8 +455,8 @@ const Meadow = (() => {
   /* The color of the very top of the sky, for the part of the screen only the browser can paint. It turns as the next season blows past the middle. */
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   function sky() {
-    let c = rgb(look.sky[layers[0].s]);
-    for (const L of layers.slice(1)) { const e = edge(L), k = e ? ease(e.x / view.cw, 0.25, 0.75) : 1, to = rgb(look.sky[L.s]); c = c.map((v, i) => v + (to[i] - v) * k); }
+    let c = rgb(skyOf(layers[0].s));
+    for (const L of layers.slice(1)) { const e = edge(L), k = e ? ease(e.x / view.cw, 0.25, 0.75) : 1, to = rgb(skyOf(L.s)); c = c.map((v, i) => v + (to[i] - v) * k); }
     return c.map(Math.round);
   }
 
@@ -449,7 +487,7 @@ const Meadow = (() => {
       if (!ride) { curls(STREAKS.near, home, top, look.windNear, 0.55); if (gust) curls(STREAKS.extra, home, top, look.windNear, 0.55); }
       drawFlower(home, top);
     }
-    layers.forEach((L, i) => { const e = i ? edge(L) : null; if (!ART.drift[L.s] || (i < layers.length - 1 && !fronts.length)) return; ctx.save(); if (e) clipTo(e); drawFalling(L.s, top); ctx.restore(); });
+    layers.forEach((L, i) => { const e = i ? edge(L) : null; if (!(ART.drift[L.s] || Places.moves(L.s)) || (i < layers.length - 1 && !fronts.length)) return; ctx.save(); if (e) clipTo(e); drawFalling(L.s, top); ctx.restore(); });
     if (ride && !still.matches) {
       const s = Math.floor((t - ride.t0) * 12);
       if (s < 43) drawStreaks((-200 + (view.cw * 3 + 230) * (s % 13) / 13) / 3, (-60 + 37 * (Math.floor(s / 13) % 4)) / 3, 0.45);
@@ -479,7 +517,8 @@ const Meadow = (() => {
   }
 
   /* The picture on the share card: the flower as it stands, in the spring sun. */
-  const photo = c => picture(c, 102, 83, g => {
+  const photo = (c, s = "spring") => picture(c, 102, 83, g => {
+    if (Places.of(s)) { putPlace(s, WIDE * HOME, -3, { cw: 102, ch: 83, all: 83, left: 0, small: true, plain: true }, g); put(look.planted.spring[1], 0, -3, g); look.stem(g, 0, -3, 46, 80, y => 3 * ((80 - y) / 34) ** 2); return put(look.head({ ...flower }, s), 3, -3, g); }
     g.fillStyle = look.sky.spring; g.fillRect(0, 0, 102, 83);
     look.backdrop?.(g, "spring", WIDE * HOME, -3, { cw: 102, ch: 83, all: 83, left: 0, small: true, plain: true });     // plain: the name goes on it, so nothing else up there
     put(look.land.spring[1], 0, -3, g); put(look.planted.spring[1], 0, -3, g);
@@ -488,8 +527,9 @@ const Meadow = (() => {
   });
 
   /* The picture on top of the vault's calendar: the meadow in any season, with the flower in full bloom and a little of whatever is falling. */
-  const postcard = (c, s, w = 151, h = 68, at = w / 2, from = 14) => picture(c, w, h, g => {
+  const postcard = (c, s, w = 151, h = 68, at = w / 2, from = Places.of(s)?.high ?? 14) => picture(c, w, h, g => {
     const home = Math.round(at) - CX;
+    if (Places.of(s)) { putPlace(s, WIDE * HOME, -from, { cw: w, ch: h, all: h, left: home, small: true }, g); put(look.planted.spring[1], home, -from, g); look.stem(g, home, -from, 46, 80, () => 0); return put(look.head({ others: new Set(), mine: null, packed: true }, s), home, -from, g); }
     g.fillStyle = look.sky[s]; g.fillRect(0, 0, w, h);
     look.backdrop?.(g, s, WIDE * HOME, -from, { cw: w, ch: h, all: h, left: home, small: true });
     for (let k = -1; k <= 1; k++) {
@@ -508,6 +548,8 @@ const Meadow = (() => {
   const makers = { meadow: () => pixels() }, made = {};
   const kit = { WIDE, TALL, HOME, TITLE_TOP, CX, CY, SLOTS, TAU, DARK, SEASONS, STEM, parts, make, mirrored, pair, perSeason, shape, pixels, seed, slot, mineSlot, mod, ease, still, put, get t() { return t; }, get wind() { return windAt; }, get landed() { return !onTitle && !ride; } };
   let number = 1;
+  /* A look's own sun and stars for a place take a moment to make, so it's told as soon as the place's picture is here. */
+  const ahead = s => { if (look.places) look.ahead?.(s); };
   function wear(name) {
     const first = !made[name];
     look = made[name] ??= makers[name](kit);
@@ -519,8 +561,8 @@ const Meadow = (() => {
   wear("meadow");
 
   return {
-    number(n) { number = n; look.number(n); },
-    add(name, maker) { makers[name] = maker; }, wear, get look() { return look; },
+    number(n) { number = n; look.number(n); }, pet(on) { petOut = on; },
+    add(name, maker) { makers[name] = maker; }, wear, ahead, get look() { return look; },
     frame, resize, reset, spot, plant, blow, settle, sweep, stand, startRide, photo, postcard,
     get season() { return season(); },
     /* The season on its way in, for whatever has to change along with it: the one it covers, how far along it is, and its edge, in the art's pixels. */

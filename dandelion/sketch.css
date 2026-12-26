@@ -122,3 +122,32 @@
 [data-skin="sketch"] .flat.gold { border-radius: var(--b); background: var(--strokes), var(--gold); }
 [data-skin="sketch"] .flat.done { background: #2F6B2A; }
 @media (prefers-reduced-motion: reduce) { [data-skin="sketch"] .tap { animation: none; box-shadow: 3px 3px 0 #2B2118, 1px 1px 0 7px rgba(255, 214, 70, .9); } }
+
+/* ---------- the levels, and medium's and hard's places */
+[data-skin="sketch"] .levels { height: 41px; border: 2.5px solid var(--ink); border-radius: var(--a); overflow: hidden; box-shadow: 1px 2px 0 rgba(43, 33, 24, .5); }
+[data-skin="sketch"] #sheet .levels { height: 46px; } [data-skin="sketch"] #sheet .tabs { height: 38px; }
+[data-skin="sketch"] .levels button { gap: 0; padding: 1px 0 0; }
+[data-skin="sketch"] .levels button + button { border-left: 2px solid var(--ink); }
+[data-skin="sketch"] .levels b { font-size: 16px; line-height: 17px; letter-spacing: .6px; }
+[data-skin="sketch"] .levels small, [data-skin="sketch"] .levels .going { padding: 0; font-family: var(--round); font-size: 15px; line-height: 14px; color: var(--brown); }
+[data-skin="sketch"] .levels :is([aria-pressed="true"], [aria-checked="true"]) { background: var(--strokes), var(--gold); color: var(--ink); }
+[data-skin="sketch"] .levels :is([aria-pressed="true"], [aria-checked="true"]) small { color: var(--ink); }
+[data-skin="sketch"] .levels :focus-visible { outline-offset: -4px; border-radius: 12px; }
+[data-skin="sketch"] #pick { height: 41px; gap: 8px; padding: 0 12px 0 14px; border: 2.5px solid var(--ink); border-radius: var(--b); box-shadow: 2px 2px 0 var(--ink); }
+[data-skin="sketch"] #pick b { font-size: 18px; letter-spacing: .8px; }
+[data-skin="sketch"] #pick i { width: 15px; height: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 10'%3E%3Cpath d='M1.8 2.2C4 4.4 5.8 6.2 7.4 8C9.2 5.8 11 4 13.2 1.8' fill='none' stroke='%232B2118' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); clip-path: none; }
+[data-skin="sketch"] #drop { height: auto; border-radius: var(--a); box-shadow: 2px 3px 0 rgba(43, 33, 24, .6); }
+[data-skin="sketch"] #drop button { padding: 0 14px; } [data-skin="sketch"] #drop button + button { border-left: 0; border-top: 2px solid var(--ink); }
+[data-skin="sketch"] #drop b { font-size: 18px; } [data-skin="sketch"] #drop small { font-size: 18px; line-height: 20px; } [data-skin="sketch"] #drop small i { font: inherit; }
+[data-skin="sketch"] [data-level="medium"] #tiles { gap: 6px; } [data-skin="sketch"] [data-level="hard"] #tiles { gap: 4px; }
+[data-skin="sketch"] [data-level="medium"] #tiles li b { font-size: 12px; letter-spacing: 0; } [data-skin="sketch"] [data-level="hard"] #tiles li b { font-size: 11px; letter-spacing: -.2px; }
+[data-skin="sketch"] [data-level="hard"] #tiles li { border-width: 2px; }
+[data-skin="sketch"] #tiles .toned { border-color: transparent; background: none; box-shadow: none; }
+[data-skin="sketch"] #tiles .toned > [data-tone] { inset: -2px; gap: 1px; border: 2px dashed rgba(43, 33, 24, .6); border-radius: inherit; background: rgba(255, 253, 242, .72); color: var(--ink); }
+[data-skin="sketch"] :is([data-level="medium"], [data-level="hard"]) :is(#brand, .brand) { text-shadow: 0 0 2px #FFFDF2, 1.5px 0 0 #FFFDF2, -1.5px 0 0 #FFFDF2, 0 1.5px 0 #FFFDF2, 0 -1.5px 0 #FFFDF2, 1px 1px 0 #FFFDF2, -1px -1px 0 #FFFDF2, 1px -1px 0 #FFFDF2, -1px 1px 0 #FFFDF2, 0 0 7px rgba(255, 253, 242, .9); }
+[data-skin="sketch"] :is([data-level="medium"], [data-level="hard"]) :is(#brand, .brand, #logo) svg { filter: drop-shadow(1.5px 0 0 #FFFDF2) drop-shadow(-1.5px 0 0 #FFFDF2) drop-shadow(0 1.5px 0 #FFFDF2) drop-shadow(0 -1.5px 0 #FFFDF2); }
+[data-skin="sketch"] #plank .on-board { top: 4px; right: 17px; color: var(--ink); } [data-skin="sketch"] #plank .on-plate { top: 4px; color: var(--ink); }
+[data-skin="sketch"] #plank .on-plate i { font-size: 13px; vertical-align: 1px; }
+[data-skin="sketch"] .worth.n5 li { padding: 7px 0; } [data-skin="sketch"] .worth.n5 span { font-size: 15px; } [data-skin="sketch"] .worth.n6 li { padding: 7px 0; border-width: 2px; } [data-skin="sketch"] .worth.n6 span { font-size: 14px; } [data-skin="sketch"] .worth.n6 b { font-size: 15px; }
+[data-skin="sketch"] [data-level="hard"] .marks span { border-width: 2px; font-size: 14px; }
+[data-skin="sketch"] .stub small { font-size: 17px; }
