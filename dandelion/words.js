@@ -79,6 +79,7 @@ const Words = (() => {
     return best && best.name;
   }
 
+  /* What read() gives: label is the word as the player sees it, fate how many clues it gets past, and at the name on the list that settled it. */
   /* A topic whose words are already sorted into five piles by when they blow away: 0 is spring, 3 is winter, and 4 holds on to the end.
      never: longer names that only sound like they belong, such as "hot dog" for animals.  more: somewhere else to look.
      drop: an ending to ignore.  tail: an ending that adds nothing if the rest is known, such as "bush" in "rose bush".
@@ -94,7 +95,7 @@ const Words = (() => {
       const { text: all, show } = tidy(typed);
       if (!all) return null;
       const whole = lookup(known, show) ?? lookup(known, all);                    // "box of crayons" can be on the list itself
-      if (whole) return { label: label(whole, show), fate: whole.hit.fate };
+      if (whole) return { label: label(whole, show), fate: whole.hit.fate, at: whole.hit.name };
       const other = more?.(typed);
       if (other) return other;
       if (tail?.test(all)) { const rest = read(all.replace(tail, "")); if (rest) return { label: show, fate: rest.fate }; }
@@ -109,7 +110,7 @@ const Words = (() => {
           if (!found) continue;
           // "garabge truck" is a slip for something else on the list, not just any truck: better to ask
           const meant = i && w.slice(0, i).some(x => x.length > 3 && !everyday.has(x)) && suggest(known, part);
-          return meant && lookup(known, meant).hit.fate !== found.hit.fate ? null : { label: show, fate: found.hit.fate };
+          return meant && lookup(known, meant).hit.fate !== found.hit.fate ? null : { label: show, fate: found.hit.fate, at: found.hit.name };
         }
       }
       const w = text.split(" "), settled = w.length > 1 ? starts[w[0]] ?? ends[w.at(-1)] : undefined;

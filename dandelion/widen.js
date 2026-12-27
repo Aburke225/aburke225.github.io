@@ -2,7 +2,7 @@
 /* What a puzzle can look through when a word isn't on its own topic's list: every word of another topic, with how many clues it gets past in one of that topic's puzzles. */
 const Lend = (() => {
   const whole = (piles, topic) => once(() => { const words = Words.sorted(piles()); for (const line of WIDER[topic]?.[1] ?? []) { const [kind, list] = line.replace("!", "").split("|"); for (const name of Words.list(list)) Words.learn(words.known, name.replace("~", ""), { fate: +kind[0] }); } return words; });
-  const day = (list, number) => () => list.find(p => p.number === number).words(), { medium, hard } = MORE_PUZZLES;
+  const day = (list, number) => { const p = list.find(p => p.number === number); return () => p.words(); }, { medium, hard } = MORE_PUZZLES;      // the first version of a puzzle, even if retold.js has another one for that day
   return { FOODS: () => Foods, WEAR: whole(() => WEAR, "WEAR"), TOYS: whole(() => TOYS, "TOYS"), KITCHEN: day(hard, 2), DRINKS: day(PUZZLES, 16), ANIMALS: day(PUZZLES, 2), JOBS: day(PUZZLES, 3), SPORTS: day(PUZZLES, 5), PLANTS: day(PUZZLES, 11), INSTRUMENTS: day(PUZZLES, 19), BATHROOM: day(PUZZLES, 26), VEHICLES: day(medium, 13), PAPER: day(medium, 16), CAMPING: day(medium, 17), POCKET: day(hard, 27) };
 })();
 /* Every topic got many more words later on. They're in wider.js, which loads behind the title like the other long lists: each line there is a kind of word, with how many clues it gets past in every puzzle on the topic.

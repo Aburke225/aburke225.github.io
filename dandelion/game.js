@@ -301,11 +301,13 @@
     PUZZLE = p; DAY = day; Meadow.number(p.number); $("#title .sr").textContent = `Puzzle number ${p.number}`;
     try { day ? sessionStorage.removeItem("dandelion-testing") : sessionStorage.setItem("dandelion-testing", LEVEL.base + p.number); } catch {}
   }
+  const idOf = (p = PUZZLE) => p.id ?? LEVEL.base + p.number;                 // the number its games are counted under
   const todays = (level = LEVEL) => puzzles(level).find(p => p.number === Today.number()) ?? puzzles(level)[0];
   /* Opens a day's dandelion where this browser left it, or on its title if it hasn't been started. */
   function turnTo(p, day, left = kept(day), from = null) {
     choose(p, day);
-    if (left?.puzzle === p.number && ["round", "score"].includes(left.game?.screen)) try { return resume(left); } catch {}
+    const same = (left?.game?.of ?? LEVEL.base + p.number) === idOf(p);      // a puzzle can get other clues after its day: a game that was over stays, one in the middle starts anew
+    if (left?.puzzle === p.number && (left.game?.screen === "score" || (left.game?.screen === "round" && same))) try { return resume(left); } catch {}
     opening(from);
   }
   function resume({ game: g, flower, sent }) {
@@ -414,7 +416,7 @@
   }
   function land() {
     lit = 0; go("round"); tiles(); prompt(0); name();
-    Save.begin(LEVEL.base + PUZZLE.number);
+    Save.begin(game.of = idOf());
     say("sprout", "Pick a word to plant.");
     hand("plant"); keep();
   }
@@ -499,7 +501,7 @@
     return top <= 50 ? `Top ${Math.max(1, top)}% of players` : beat >= 25 ? `Beat ${beat}% of players` : "The wind won today";
   }
   function standing() {
-    const score = total(), made = PRACTICE[LEVEL.base + PUZZLE.number];
+    const score = total(), made = PRACTICE[game.of ?? idOf()];
     return (game.standing ??= Save.others(score).then(real => real && made && compare(score, made, real)));
   }
 

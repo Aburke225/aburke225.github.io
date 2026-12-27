@@ -60,3 +60,5 @@ Object.assign(LIKELY, {
 2042: COLLECT,
 });
 }
+/* Medium's #6 with other clues, from December 28 on: anything that uses electricity. */
+LIKELY[1906] = `phone, tv, light, lamp, computer, fridge, refrigerator, toaster, microwave, laptop, fan, hair dryer, car, light bulb, oven, blender, washing machine, vacuum, air conditioner, xbox, tesla, stove, radio, train, heater, dishwasher, dryer, elevator, freezer, garage door, tablet, printer, speaker, alarm clock, coffee maker, iron, street light, drill, toothbrush, watch`;
