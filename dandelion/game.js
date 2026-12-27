@@ -289,7 +289,7 @@
     PUZZLE = p; DAY = day; Meadow.number(p.number); $("#title .sr").textContent = `Puzzle number ${p.number}`;
     try { day ? sessionStorage.removeItem("dandelion-testing") : sessionStorage.setItem("dandelion-testing", LEVEL.base + p.number); } catch {}
   }
-  const todays = (level = LEVEL) => puzzles(level).find(p => p.number === Today.number(null, level.id)) ?? puzzles(level)[0];
+  const todays = (level = LEVEL) => puzzles(level).find(p => p.number === Today.number()) ?? puzzles(level)[0];
   /* Opens a day's dandelion where this browser left it, or on its title if it hasn't been started. */
   function turnTo(p, day, left = kept(day), from = null) {
     choose(p, day);
@@ -407,11 +407,23 @@
     hand("plant"); keep();
   }
 
+  /* The long word lists load behind the title. If someone types faster than that, the word waits for them. */
+  let waiting = 0;
+  function lists(typed) {
+    clearTimeout(waiting);
+    try { return PUZZLE.words(); } catch {
+      const puzzle = PUZZLE;
+      if (document.readyState === "complete") say("oops", "The words didn’t load. Refresh the page.");
+      else { say("sprout", "One moment…"); waiting = setTimeout(() => { if (PUZZLE === puzzle && game.mode === "plant") plant(typed); }, 200); }
+    }
+  }
   function plant(typed) {
     if (game.mode !== "plant") return;
     if (!typed.trim()) return input.focus();
     const oops = text => { Sound.play("no"); say("oops", text); input.focus(); input.select(); keep(); };
-    const list = PUZZLE.words(), found = list.read(typed), near = found ? null : list.suggest(typed);
+    const list = lists(typed);
+    if (!list) return;
+    const found = list.read(typed), near = found ? null : list.suggest(typed);
     Save.typed(typed.trim(), game.round, !found ? "unknown" : found.drink ? "drink" : found.fate < game.round ? "misfit" : "planted", found ? found.fate : near);
     if (!found) {
       if (near) { input.value = near; return oops(`Did you mean ${near}?`); }
