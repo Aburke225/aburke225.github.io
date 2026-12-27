@@ -2,7 +2,7 @@
 /* The rules, the screens and the timing. Drawing lives in meadow.js, sound in sound.js, the puzzles in puzzles.js. */
 {
   const $ = q => document.querySelector(q), show = (el, on) => { el.hidden = !on; };
-  const ADDRESS = Save.live ? "aburke225.github.io/dandelion" : "dailydandelion.io";
+  const ADDRESS = `https://${Save.live ? "aburke225.github.io/dandelion" : "dailydandelion.io"}`;      // whole, and last in the message: that's when Messages and the like turn a link into a preview
   const app = $("#app"), stage = $("#stage"), over = $("#over"), sheet = $("#sheet"), menu = $("#menu"), input = $("#word"), blow = $("#blow"), label = $("#label"), pop = $("#pop");
   const touch = matchMedia("(pointer: coarse)"), still = matchMedia("(prefers-reduced-motion: reduce)");
   const title = s => s[0].toUpperCase() + s.slice(1);
@@ -589,7 +589,6 @@
     faq: () => `<h2>${back}FAQ</h2><div class="faq">${[
       ["Who decides if my word fits?", "Each prompt comes with its own word list. If it’s a close call, your seed holds on."],
       ["What if my word isn’t on the list?", "It costs you nothing. Just try another one."],
-      ["How are Medium and Hard different?", "They have more rounds, so the prompt gets narrower. Easy has 4 seasons, Medium 5 terrains and Hard 6 countries, and each has its own Dandelion every day."],
       ["Do I need an account?", "No. Your browser remembers where you left off, so you can come back to it. Another phone or computer starts fresh."],
       ...(Save.live ? [["What gets saved?", "While we’re testing, the words you type, so the word lists get better, and your score, so others can see how they compare. Nothing about you is saved."]] : []),
     ].map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join("")}</div>`,
