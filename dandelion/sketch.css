@@ -136,9 +136,9 @@
 [data-skin="sketch"] #pick { height: 41px; gap: 8px; padding: 0 12px 0 14px; border: 2.5px solid var(--ink); border-radius: var(--b); box-shadow: 2px 2px 0 var(--ink); }
 [data-skin="sketch"] #pick b { font-size: 18px; letter-spacing: .8px; }
 [data-skin="sketch"] #pick i { width: 15px; height: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 10'%3E%3Cpath d='M1.8 2.2C4 4.4 5.8 6.2 7.4 8C9.2 5.8 11 4 13.2 1.8' fill='none' stroke='%232B2118' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); clip-path: none; }
-[data-skin="sketch"] #drop { height: auto; border-radius: var(--a); box-shadow: 2px 3px 0 rgba(43, 33, 24, .6); }
+[data-skin="sketch"] #drop { --notes: 72px; height: auto; border-radius: var(--a); box-shadow: 2px 3px 0 rgba(43, 33, 24, .6); }
 [data-skin="sketch"] #drop button { padding: 0 14px; } [data-skin="sketch"] #drop button + button { border-left: 0; border-top: 2px solid var(--ink); }
-[data-skin="sketch"] #drop b { font-size: 18px; } [data-skin="sketch"] #drop small { font-size: 18px; line-height: 20px; } [data-skin="sketch"] #drop small i { font: inherit; }
+[data-skin="sketch"] #drop b { font-size: 18px; } [data-skin="sketch"] #drop small { font-size: 18px; line-height: 20px; } [data-skin="sketch"] #drop small i { font: inherit; } [data-skin="sketch"] :is(#drop :is(b, i, .going), #clock) { transform: none; }
 [data-skin="sketch"] [data-level="medium"] #tiles { gap: 6px; } [data-skin="sketch"] [data-level="hard"] #tiles { gap: 4px; }
 [data-skin="sketch"] [data-level="medium"] #tiles li b { font-size: 12px; letter-spacing: 0; } [data-skin="sketch"] [data-level="hard"] #tiles li b { font-size: 11px; letter-spacing: -.2px; }
 [data-skin="sketch"] [data-level="hard"] #tiles li { border-width: 2px; }

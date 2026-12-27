@@ -526,10 +526,11 @@ const Meadow = (() => {
     put(look.head({ ...flower }, "spring"), 3, -3, g);
   });
 
-  /* The picture on top of the vault's calendar: the meadow in any season, with the flower in full bloom and a little of whatever is falling. */
-  const postcard = (c, s, w = 151, h = 68, at = w / 2, from = Places.of(s)?.high ?? 14) => picture(c, w, h, g => {
+  /* The picture on top of the vault's calendar: the meadow in any season, with the flower in full bloom and a little of whatever is falling. The flower is in the same spot on every one of them.
+     A place with something tall in it shows more of its sky, and only its scenery moves for that. */
+  const postcard = (c, s, w = 151, h = 68, at = w / 2, from = 14) => picture(c, w, h, g => {
     const home = Math.round(at) - CX;
-    if (Places.of(s)) { putPlace(s, WIDE * HOME, -from, { cw: w, ch: h, all: h, left: home, small: true }, g); put(look.planted.spring[1], home, -from, g); look.stem(g, home, -from, 46, 80, () => 0); return put(look.head({ others: new Set(), mine: null, packed: true }, s), home, -from, g); }
+    if (Places.of(s)) { putPlace(s, WIDE * HOME, -(Places.of(s).high ?? from), { cw: w, ch: h, all: h, left: home, small: true }, g); put(look.planted.spring[1], home, -from, g); look.stem(g, home, -from, 46, 80, () => 0); return put(look.head({ others: new Set(), mine: null, packed: true }, s), home, -from, g); }
     g.fillStyle = look.sky[s]; g.fillRect(0, 0, w, h);
     look.backdrop?.(g, s, WIDE * HOME, -from, { cw: w, ch: h, all: h, left: home, small: true });
     for (let k = -1; k <= 1; k++) {

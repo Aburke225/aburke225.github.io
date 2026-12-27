@@ -6,7 +6,13 @@
   const app = $("#app"), stage = $("#stage"), over = $("#over"), sheet = $("#sheet"), menu = $("#menu"), input = $("#word"), blow = $("#blow"), label = $("#label"), pop = $("#pop");
   const touch = matchMedia("(pointer: coarse)"), still = matchMedia("(prefers-reduced-motion: reduce)");
   const title = s => s[0].toUpperCase() + s.slice(1);
-  let LEVEL = Modes.last;                                // easy, medium or hard: how many rounds there are, what each is worth and where the wind goes
+  /* Each level has an address of its own, like dandelion/hard, so a link opens on the level it was sent from.
+     An icon on a phone's home screen keeps its address for good, so there the level played last goes first. */
+  const named = Modes.LIST.find(l => location.pathname.endsWith("/" + l.id)), fromHome = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  let LEVEL = named && !(fromHome && Modes.known) ? named : Modes.last;  // easy, medium or hard: how many rounds there are, what each is worth and where the wind goes
+  /* The address always says which level is on, so copying it from the browser sends the level along too. */
+  const address = () => { if (Save.live) history.replaceState(null, "", LEVEL.id); };
+  function switchTo(level) { LEVEL = level; Modes.remember(level); app.dataset.level = level.id; address(); }
   const puzzles = (level = LEVEL) => (level.id === "easy" ? PUZZLES : MORE_PUZZLES[level.id]);
 
   /* When things happen after you press Blow, in seconds. */
@@ -394,7 +400,7 @@
     const from = Meadow.season, was = game.screen;
     openMenu(false);
     if (level === LEVEL) return;
-    LEVEL = level; Modes.remember(level); app.dataset.level = level.id;
+    switchTo(level);
     const all = pictures(level, was === "title" ? level.stops[0] : stopOf(level));
     if (was === "title") { choose(todays(), Today.day()); offer(); blowIn(); }
     else if (leftOf(level)) all.then(() => { if (LEVEL === level) visit(todays(), Today.day()); });
@@ -534,12 +540,12 @@
   const escape = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   // ---------- sharing
-  const shareText = () => `Dandelion #${PUZZLE.number}${LEVEL.id === "easy" ? "" : " " + LEVEL.name}  ${total()}/100\n${game.results.map((r, i) => (r === "held" ? Modes.EMOJI[LEVEL.stops[i]] : "💨")).join("")}\n${ADDRESS}`;
+  const shareText = () => `Dandelion #${PUZZLE.number} ${LEVEL.name}  ${total()}/100\n${game.results.map((r, i) => (r === "held" ? Modes.EMOJI[LEVEL.stops[i]] : "🌬️")).join("")}\n${ADDRESS}/${LEVEL.id}`;
   let backTo = null;
   function openShare() {
     Sound.play("tap");
     Meadow.photo($("#photo"), LEVEL.stops[0]);
-    $(".stub .number").innerHTML = number(2) + (LEVEL.id === "easy" ? "" : `<small>${LEVEL.name.toUpperCase()}</small>`); $(".stub .total").textContent = `${total()}/100`;
+    $(".stub .number").innerHTML = number(2) + `<small>${LEVEL.name.toUpperCase()}</small>`; $(".stub .total").textContent = `${total()}/100`;
     $(".marks").innerHTML = game.results.map((r, i) => `<span class="${r}">${r === "held" ? seasonIcon(LEVEL.stops[i], LEVEL.id === "easy" ? 24 : 27) : icon("blown", 24)}<b style="font-weight:400">+${r === "held" ? LEVEL.points[i] : 0}</b></span>`).join("");
     $(".marks").setAttribute("aria-label", game.results.map((r, i) => `${Modes.name(LEVEL.stops[i])} ${r === "held" ? "plus " + LEVEL.points[i] : "blew away"}`).join(", "));
     readyToShare(); backTo = document.activeElement;
@@ -620,7 +626,7 @@
       openMenu(false);
       if (open) return;                                                  // the day that's already open is right behind the menu
       if (level === LEVEL) return visit(p, day);
-      LEVEL = level; Modes.remember(level); app.dataset.level = level.id;
+      switchTo(level);
       pictures(level, stopOf(level, day)).then(() => { if (LEVEL === level) visit(p, day); });
     } else if (b.dataset.wear) {
       const id = next = b.dataset.wear, note = b.querySelector("small");
@@ -740,7 +746,8 @@
     let picked = null;                                   // the private test copy stays on the puzzle you picked
     if (!Save.live) try { picked = +sessionStorage.getItem("dandelion-testing"); } catch {}
     if (saved?.level) LEVEL = Modes.by(saved.level); else if (picked) LEVEL = Modes.LIST[Math.floor(picked / 1000)] ?? LEVEL;
-    app.dataset.level = LEVEL.id;
+    if (LEVEL === named) Modes.remember(LEVEL);
+    app.dataset.level = LEVEL.id; address();
     const p = puzzles().find(p => p.number === (saved?.puzzle ?? picked % 1000));
     if (!p) turnTo(todays(), Today.day()); else if (saved?.game) turnTo(p, saved.day ?? null, saved); else turnTo(p, saved?.day ?? null);
     requestAnimationFrame(ms => { before = ms; frame(ms); });

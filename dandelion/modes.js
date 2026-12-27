@@ -13,6 +13,6 @@ const Modes = (() => {
   const by = id => LIST.find(w => w.id === id) ?? LIST[0], KEY = "dandelion-level";
   let last = null;
   try { last = localStorage.getItem(KEY); } catch {}
-  return { LIST, by, EMOJI, last: by(last), remember(w) { try { localStorage.setItem(KEY, w.id); } catch {} },
+  return { LIST, by, EMOJI, last: by(last), known: !!last, remember(w) { try { localStorage.setItem(KEY, w.id); } catch {} },
     name: s => (s === "uk" ? "UK" : s[0].toUpperCase() + s.slice(1)) };
 })();

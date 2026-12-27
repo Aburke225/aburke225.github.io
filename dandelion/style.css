@@ -79,10 +79,11 @@ header > div { position: relative; left: var(--out, 0px); display: flex; gap: 10
 #pick::after { content: ""; position: absolute; inset: -9px -8px -7px -12px; }          /* a little more to aim at */
 #drop { position: absolute; right: 0; bottom: 100%; z-index: 3; display: grid; width: 232px; height: auto; margin-bottom: 8px; }
 #drop[hidden] { display: none; }
-#drop button { display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 13px; }
+#drop button { display: grid; grid-template-columns: 1fr var(--notes, 98px); gap: 0; align-content: center; align-items: baseline; justify-items: start; height: 46px; padding: 0 13px; white-space: nowrap; }   /* the numbers stand under each other, and everything in a row on one line */
 #drop button::after { content: none; }
 #drop button + button { border-left: 0; border-top: 3px solid var(--ink); }
 #drop b { font-size: 11px; } #drop small { font-size: 17px; } #drop small i { font: 11px/1 var(--arcade); } #drop .going { padding: 0; font-size: 10px; }
+#drop :is(b, i, .going), #clock { display: inline-block; transform: translateY(.13em); }   /* this font’s letters stand an eighth above the line that the other font’s stand on */
 #below .levels { margin-top: 14px; }
 #sheet .levels { height: 44px; margin-bottom: 18px; background: #FFF; }
 #sheet .tabs { height: 38px; margin-bottom: 0; }

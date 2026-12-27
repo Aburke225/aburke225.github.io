@@ -157,7 +157,7 @@
 [data-skin="neon"] #pick i { background: var(--gold); }
 [data-skin="neon"] #drop { background: rgba(13, 8, 38, .95); }
 [data-skin="neon"] #drop button + button { border-left: 0; border-top: 2px solid var(--violet); }
-[data-skin="neon"] #drop small { font-size: 21px; line-height: 20px; } [data-skin="neon"] #drop small i { font: inherit; } [data-skin="neon"] #drop .going { font-size: 9px; }
+[data-skin="neon"] #drop { --notes: 92px; } [data-skin="neon"] #drop small { font-size: 21px; line-height: 20px; } [data-skin="neon"] #drop small i { font: inherit; transform: none; } [data-skin="neon"] #drop .going { font-size: 9px; }
 [data-skin="neon"] #tiles .toned { border-color: transparent; background: none; }
 [data-skin="neon"] #tiles .toned > [data-tone] { inset: -2px; border: 2px solid rgba(157, 123, 255, .6); background: rgba(13, 8, 38, .8); color: #C9BEF5; }
 [data-skin="neon"] #app:is([data-level="medium"], [data-level="hard"]) :is(#tiles, .worth) svg { filter: brightness(1.45) saturate(1.1); }

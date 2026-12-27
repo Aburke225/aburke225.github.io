@@ -1,8 +1,15 @@
 "use strict";
-/* The vault: a wall calendar with a little wooden sign on every day that has come and gone. The picture on top is the season the month belongs to. */
+/* The vault: a wall calendar with a little wooden sign on every day that has come and gone. The picture on top goes with the month: its season, or the terrain or country that comes to mind. */
 const Vault = (() => {
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const seasonOf = m => ["spring", "summer", "fall", "winter"][Math.floor((m + 10) % 12 / 3)];        // March to May, June to August, September to November, December to February
+
+  /* January to December on the other levels. Terrains: snow all winter, a forest in bloom, the beach, the desert when it's hottest, and the swamp in its Halloween colors.
+     Countries, two months each: lanterns for the Lunar New Year, cherry blossoms, the longest days on the Nile, Rio's beach, Paris as the leaves turn, and rainy London up to Christmas. */
+  const SCENES = {
+    medium: ["tundra", "tundra", "forest", "forest", "forest", "beach", "beach", "desert", "desert", "swamp", "swamp", "tundra"],
+    hard: ["china", "china", "japan", "japan", "egypt", "egypt", "brazil", "brazil", "france", "france", "uk", "uk"],
+  };
 
   let shown = null;                                      // the month it's open to, counted from the year 0
   const thisMonth = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
@@ -10,7 +17,7 @@ const Vault = (() => {
   function html(arrow, back, level) {
     const last = thisMonth(), first = Math.min(last, Today.FROM[0] * 12 + Today.FROM[1]);
     shown = Math.min(last, Math.max(first, shown ?? last));
-    const y = Math.floor(shown / 12), m = shown % 12, season = seasonOf(m), scene = level.id === "easy" ? season : level.stops[m % level.rounds], lead = new Date(y, m, 1).getDay(), long = new Date(y, m + 1, 0).getDate(), now = new Date();
+    const y = Math.floor(shown / 12), m = shown % 12, season = seasonOf(m), scene = SCENES[level.id]?.[m] ?? season, lead = new Date(y, m, 1).getDay(), long = new Date(y, m + 1, 0).getDate(), now = new Date();
     const cell = d => {
       if (d < 1 || d > long) return "<td></td>";
       const number = Today.past(y, m, d), today = shown === last && d === now.getDate(), day = Today.day(new Date(y, m, d));
