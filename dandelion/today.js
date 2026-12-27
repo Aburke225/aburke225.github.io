@@ -1,7 +1,7 @@
 /* Which puzzle is today's. #1 was December 22, 2026, and each midnight, wherever you are, brings the next one, with the same number on every level.
    After the last puzzle the numbers start over, until there are more: write new ones for all three levels and raise LAST. */
 var Today = (function () {
-  var FIRST = 1, LAST = 28, FROM = [2026, 11, 22], start = Date.UTC(FROM[0], FROM[1], FROM[2]);
+  var FIRST = 1, LAST = 42, FROM = [2026, 11, 22], start = Date.UTC(FROM[0], FROM[1], FROM[2]);
   function number(now) {
     now = now || new Date();
     var days = (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - start) / 864e5, all = LAST - FIRST + 1;

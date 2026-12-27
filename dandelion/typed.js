@@ -8,9 +8,9 @@ const make = (tag, text, cls) => { const e = document.createElement(tag); if (te
 const come = p => p.number - Today.FIRST <= (Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) - Date.UTC(...Today.FROM)) / 864e5;
 const LEVELS = Modes.LIST.map(l => ({ ...l, puzzles: (l.id === "easy" ? PUZZLES : MORE_PUZZLES[l.id]).filter(come) }));      // saved games keep them apart by number: medium's #5 is 1005 and hard's is 2005
 const TONES = { easy: ["#FFD23F", "#6FCBEE", "#F6A545", "#D2DBF3", "#A8DA64"], medium: ["#6FCBEE", "#7DBB5A", "#C79BE0", "#F6A545", "#D2DBF3", "#A8DA64"], hard: ["#9FB6D8", "#D8A6E0", "#F6CE7A", "#F28A6A", "#FFB4CC", "#6FCBEE", "#A8DA64"] };
-const TOPICS = { easy: "Food Animal Job Kitchen Sport Place Wear Cold Vehicle Sky Plant Body Buttons School Game Drink Toy Beach Music Animal Wheels Body Food Plant Party Bathroom Sport Sky",
-  medium: "Buttons Cold School Plant Animal Kitchen Job Place Food Sport Wear Sky Vehicle Body Wheels Paper Camping Party Food Place Sport Job Wear Music Game Animal Body Toy",
-  hard: "Vehicle Kitchen Place Cold Food Animal Sky Job Body School Buttons Wear Sport Plant Food Animal Bathroom Job Paper Game Drink School Toy Buttons Beach Wear Camping Plant" };
+const TOPICS = { easy: "Food Animal Job Kitchen Sport Place Wear Cold Vehicle Sky Plant Body Buttons School Game Drink Toy Beach Music Animal Wheels Body Food Plant Party Bathroom Sport Sky Ocean Restaurant Backyard Baby Car Office Carnival Wedding Collecting Loud Purse Hotel Farm Tool",
+  medium: "Buttons Cold School Plant Animal Kitchen Job Place Food Sport Wear Sky Vehicle Body Wheels Paper Camping Party Food Place Sport Job Wear Music Game Animal Body Toy Office Carnival Wedding Collecting Loud Purse Hotel Farm Tool Ocean Restaurant Backyard Baby Car",
+  hard: "Vehicle Kitchen Place Cold Food Animal Sky Job Body School Buttons Wear Sport Plant Food Animal Bathroom Job Paper Game Drink School Toy Buttons Beach Wear Camping Plant Loud Purse Hotel Farm Tool Ocean Restaurant Backyard Baby Car Office Carnival Wedding Collecting" };
 let L = LEVELS[0];
 const idOf = (p, l = L) => l.base + p.number, topicOf = p => TOPICS[L.id].split(" ")[p.number - 1] ?? p.open;
 const many = (n, one, more = one + "s") => `${n} ${n === 1 ? one : more}`;
