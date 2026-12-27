@@ -1,7 +1,8 @@
 "use strict";
 /* Reading what the player typed. The same for every topic: plurals, spaces, apostrophes, accents and capital letters never matter. */
 const Words = (() => {
-  const plain = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ");
+  const FOREIGN = /[^\x00-\x7f]/;
+  const plain = s => { s = s.toLowerCase(); if (FOREIGN.test(s)) s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return s.includes("&") ? s.replace(/&/g, " and ") : s; };
   const letters = s => plain(s).replace(/[^a-z0-9]+/g, "");
   const spaced = s => plain(s).replace(/['’.]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   const list = s => s.split(",").map(x => x.trim().replace(/\s+/g, " ")).filter(Boolean);
@@ -72,7 +73,7 @@ const Words = (() => {
     for (const [key, f] of known) {
       if (f.drink || f.slip || key.length < 4 || Math.abs(key.length - k.length) > max + 2) continue;
       let d = distance(k, key, max);
-      if (d > max && sound(key) === heard) d = max;                             // "elefant" sounds like elephant
+      if (d > max && (f.heard ??= sound(key)) === heard) d = max;                             // "elefant" sounds like elephant
       if (d <= max && (!best || d < best.d || (d === best.d && key[0] === k[0] && best.key[0] !== k[0]))) best = { d, key, name: f.name };
     }
     return best && best.name;

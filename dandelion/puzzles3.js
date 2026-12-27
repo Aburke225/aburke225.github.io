@@ -11,9 +11,10 @@
   const lines = (topic, from, rounds) => Words.resort(topic, Array(rounds + 1).fill(""), from);
   /* Foods: savory ones first, then sweet ones. A drink still gets its own answer. */
   const foodsBy = (by, rest) => {
-    const all = [...Foods.known.values()].filter(f => !f.drink), names = sweet => all.filter(f => f.tags.has("sweet") === sweet).map(f => f.name).join(",");
+    const all = [...Foods.known.values()].filter(f => !f.drink && !f.wide), names = sweet => all.filter(f => f.tags.has("sweet") === sweet).map(f => f.name).join(",");
     const words = Words.sorted(Words.resort([names(false), names(true)], by, rest));
     return {
+      known: words.known,
       read(typed) { const f = Words.lookup(words.known, Words.tidy(typed).show) ? null : Foods.read(typed); return f?.drink ? f : words.read(typed); },
       suggest: typed => Foods.suggest(typed) ?? words.suggest(typed),
     };
@@ -21,7 +22,7 @@
   /* Drinks, the other way around: a food gets its own answer. */
   const drinksBy = piles => {
     const words = Words.sorted(piles);
-    return { read(typed) { const w = words.read(typed), f = w ? null : Foods.read(typed); return f ? (f.drink ? null : { ...f, drink: true }) : w; }, suggest: words.suggest };
+    return { known: words.known, read(typed) { const w = words.read(typed), f = w ? null : Foods.read(typed); return f ? (f.drink ? null : { ...f, drink: true }) : w; }, suggest: words.suggest };
   };
   const add = (list, more) => { list.push(...more); list.sort((a, b) => a.number - b.number); };
   add(PUZZLES, [

@@ -9,9 +9,10 @@ const MORE_PUZZLES = (() => {
   const STATES = / (a[klrz]|c[aot]|d[ce]|fl|ga|hi|i[adln]|k[sy]|la|m[adeinost]|n[cdehjmvy]|o[hkr]|pa|ri|s[cd]|t[nx]|ut|v[at]|w[aivy]|us|usa|uk)$/;
   /* Foods: savory ones first, then sweet ones. A drink still gets its own answer. */
   const foodsBy = (by, rest) => {
-    const all = [...Foods.known.values()].filter(f => !f.drink), names = sweet => all.filter(f => f.tags.has("sweet") === sweet).map(f => f.name).join(",");
+    const all = [...Foods.known.values()].filter(f => !f.drink && !f.wide), names = sweet => all.filter(f => f.tags.has("sweet") === sweet).map(f => f.name).join(",");
     const words = Words.sorted(Words.resort([names(false), names(true)], by, rest));
     return {
+      known: words.known,
       read(typed) { const f = Words.lookup(words.known, Words.tidy(typed).show) ? null : Foods.read(typed); return f?.drink ? f : words.read(typed); },     // a popcorn called something pop isn't a soda
       suggest: typed => Foods.suggest(typed) ?? words.suggest(typed),
     };

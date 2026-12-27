@@ -214,6 +214,11 @@ const Foods = (() => {
   for (const f of list(DRINKS)) learn(known, f, { drink: true });
   for (const f of list(SAVORY)) learn(known, f, { tags: new Set() });
 
+  /* More foods, from wider.js. Each line says which clues its foods fit, after its numbers. */
+  function teach(lines) {
+    for (const line of lines) { const [kind, foods] = line.split("|"), tags = (kind.split(":")[1] ?? "").split(" ").filter(Boolean); for (const f of list(foods)) learn(known, f.replace("~", ""), { tags: new Set(tags), wide: true, ...(f[0] === "~" && { slip: true }) }); }
+  }
+
   const WARMED = /^(hot|warm|baked|fresh baked|freshly baked|grilled|toasted|roasted|fried|deep fried|melted|steamed|broiled|caramelized)\b/;
   const SWEETENED = /\b(chocolate|candied|caramel|honey|maple|sugared|sugar|sweet|frosted)\b/;
 
@@ -237,7 +242,7 @@ const Foods = (() => {
     }
     return drink ? { label: show, drink } : null;
   }
-  return { known, read, suggest: typed => Words.suggest(known, typed) };
+  return { known, read, teach, suggest: typed => Words.suggest(known, typed) };
 })();
 
 if (typeof module !== "undefined") { module.exports = { SWEET, SAVORY, DRINKS, Foods }; globalThis.Foods = Foods; }
