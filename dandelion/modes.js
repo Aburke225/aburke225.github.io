@@ -10,9 +10,9 @@ const Modes = (() => {
   /* base: added to a puzzle's number wherever scores are kept together, so easy's #5 and hard's #5 don't mix. tail: the same for what this browser remembers. */
   LIST.forEach((w, i) => { w.base = 1000 * i; w.tail = i ? "-" + w.id : ""; w.rounds = w.stops.length; });
   const EMOJI = { spring: "🌸", summer: "☀️", fall: "🍂", winter: "❄️", beach: "🌴", forest: "🌲", desert: "🌵", swamp: "🐊", tundra: "🏔️", uk: "🇬🇧", france: "🇫🇷", egypt: "🇪🇬", china: "🇨🇳", japan: "🇯🇵", brazil: "🇧🇷" };
-  const by = id => LIST.find(w => w.id === id) ?? LIST[0], KEY = "dandelion-level";
+  const FIRST = LIST[1], by = id => LIST.find(w => w.id === id) ?? FIRST, KEY = "dandelion-level";       // FIRST: the level the plain address opens on
   let last = null;
   try { last = localStorage.getItem(KEY); } catch {}
-  return { LIST, by, EMOJI, last: by(last), known: !!last, remember(w) { try { localStorage.setItem(KEY, w.id); } catch {} },
+  return { LIST, FIRST, by, EMOJI, last: by(last), known: !!last, remember(w) { try { localStorage.setItem(KEY, w.id); } catch {} },
     name: s => (s === "uk" ? "UK" : s[0].toUpperCase() + s.slice(1)) };
 })();

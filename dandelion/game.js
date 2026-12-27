@@ -6,10 +6,12 @@
   const app = $("#app"), stage = $("#stage"), over = $("#over"), sheet = $("#sheet"), menu = $("#menu"), input = $("#word"), blow = $("#blow"), label = $("#label"), pop = $("#pop");
   const touch = matchMedia("(pointer: coarse)"), still = matchMedia("(prefers-reduced-motion: reduce)");
   const title = s => s[0].toUpperCase() + s.slice(1);
-  /* Each level has an address of its own, like dandelion/hard, so a link opens on the level it was sent from.
+  /* Each level has an address of its own, like dandelion/hard, so a link opens on the level it was sent from. The plain address opens on Medium,
+     unless today's game has been started on the level played last: then that one goes on where it was left.
      An icon on a phone's home screen keeps its address for good, so there the level played last goes first. */
   const named = Modes.LIST.find(l => location.pathname.endsWith("/" + l.id)), fromHome = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-  let LEVEL = named && !(fromHome && Modes.known) ? named : Modes.last;  // easy, medium or hard: how many rounds there are, what each is worth and where the wind goes
+  const goesOn = Modes.known && (fromHome || !Save.live || !!Save.kept(Today.day() + Modes.last.tail));      // the private test copy has one address for all levels, so it goes by the last one
+  let LEVEL = named && !(fromHome && Modes.known) ? named : goesOn ? Modes.last : Modes.FIRST;  // easy, medium or hard: how many rounds there are, what each is worth and where the wind goes
   /* The address always says which level is on, so copying it from the browser sends the level along too. */
   const address = () => { if (Save.live) history.replaceState(null, "", LEVEL.id); };
   function switchTo(level) { LEVEL = level; Modes.remember(level); app.dataset.level = level.id; address(); }
