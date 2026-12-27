@@ -17,18 +17,20 @@
     return words;
   }
   /* Some things belong to a second topic: anything you can eat could be in a kitchen, and any toy at a birthday party. This is where to look when a puzzle's own words don't have it,
-     and how many clues it gets past there, one number per puzzle in the order of the topic's list. "plug" is for the kitchen things that plug in, because those have buttons. */
-  const LENT = { KITCHEN: [["FOODS", "005"]], SCHOOL: [["WEAR", "1102"]], PARTY: [["TOYS", "13"], ["WEAR", "13"]], BEACH: [["WEAR", "14"], ["TOYS", "13"]], CAMPING: [["WEAR", "21"], ["TOYS", "33"]], BATHROOM: [["WEAR", "25"]], BUTTONS: [["KITCHEN", "1112", "plug"]] };
+     and how many clues it gets past there, one number per puzzle in the order of the topic's list. Some topics only take part of another: kitchen things that plug in have buttons, and drinks that aren't served hot are cold. */
+  const LENT = {
+    KITCHEN: [["FOODS", "005"], ["DRINKS", "005"]], SCHOOL: [["WEAR", "1102"], ["DRINKS", "1102"]], PARTY: [["TOYS", "13"], ["WEAR", "13"], ["DRINKS", "02"]], BEACH: [["WEAR", "14"], ["TOYS", "13"], ["DRINKS", "13"]],
+    CAMPING: [["WEAR", "21"], ["TOYS", "33"], ["DRINKS", "00"]], BATHROOM: [["WEAR", "25"]], BUTTONS: [["KITCHEN", "1112", thing => thing.fate]], COLD: [["DRINKS", "030", drink => drink.fate < 3 && !/^(hot|warm) /i.test(drink.label)]] };
   const whole = (piles, topic) => once(() => { const words = Words.sorted(piles()); for (const line of WIDER[topic]?.[1] ?? []) { const [kind, list] = line.replace("!", "").split("|"); for (const name of Words.list(list)) Words.learn(words.known, name.replace("~", ""), { fate: +kind[0] }); } return words; });
-  const READ = { WEAR: whole(() => WEAR, "WEAR"), TOYS: whole(() => TOYS, "TOYS"), KITCHEN: whole(() => KITCHEN, "KITCHEN"), FOODS: () => Foods };
+  const READ = { WEAR: whole(() => WEAR, "WEAR"), TOYS: whole(() => TOYS, "TOYS"), KITCHEN: whole(() => KITCHEN, "KITCHEN"), FOODS: () => Foods, DRINKS: () => PUZZLES.find(p => p.open === "Name a drink").words() };
   function lend(words, topic, id) {
-    const lent = LENT[topic], at = WIDER[topic]?.[0].split(" ").indexOf(id) ?? -1;
+    const lent = LENT[topic], at = WIDER[topic]?.[0].split(" ").indexOf(id) ?? -1, { read } = words;
+    if (topic === "FOODS") words.read = typed => { const mine = read(typed); if (mine) return mine; const found = READ.DRINKS().read(typed); return found && !found.drink ? { label: found.label, drink: true } : null; };   // "that's a drink"
     if (!lent || at < 0) return words;
-    const { read } = words;
     words.read = typed => {
       const mine = read(typed);
       if (mine) return mine;
-      for (const [from, fates, plug] of lent) { const found = READ[from]().read(typed); if (found && !(plug && !found.fate)) return { label: found.label, fate: +fates[at] }; }
+      for (const [from, fates, some] of lent) { const found = READ[from]().read(typed); if (found && !(from === "DRINKS" && found.drink) && (some?.(found) ?? true)) return { label: found.label, fate: +fates[at] }; }
       return null;
     };
     return words;
