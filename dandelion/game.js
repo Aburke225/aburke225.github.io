@@ -72,14 +72,14 @@
 
   // ---------- fitting the screen
   const root = document.documentElement;
-  let scale = 1, tallStage = 844, full = [0, 0], shape = "", closing = false, checks = [], beside = false;   // beside: whether the menu fits next to the game
+  let scale = 1, tallStage = 844, full = [0, 0], reach = 0, shape = "", closing = false, checks = [], beside = false;   // beside: whether the menu fits next to the game. reach: how far right the scenery goes
   /* iPhones and iPads show the page behind the browser's bars. Safari's address bar on iPhones, since version 26, floats: it starts 16 points below
      what the page is told is its end. There the picture reaches down to that bar, and everything but the two buttons at the top moves down with it. */
   const agent = navigator.userAgent, apple = /iP(hone|od|ad)/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
   const floats = /iP(hone|od)/.test(agent) && +(agent.match(/Version\/(\d+)/)?.[1] ?? 0) >= 26 && !navigator.standalone, BAR = 16;
   /* How tall the screen is, not counting a keyboard. With one up, an iPhone says the screen is short but leaves the page as tall as it was,
      so when the page is a lot taller than what shows, the page is right. The same goes when someone has zoomed in. */
-  const zoomed = () => Math.abs((window.visualViewport?.scale ?? 1) - 1) > 0.01;
+  const lens = $("meta[name=viewport]"), zoomed = () => Math.abs((window.visualViewport?.scale ?? 1) - 1) > 0.01;
   function height() {
     const page = root.clientHeight, shows = innerHeight;
     return zoomed() || page - shows > 150 ? page : Math.min(page, shows);
@@ -100,9 +100,13 @@
     // the rest of an iPhone's screen, which the page isn't told about but shows through to: the ground goes on there
     const [short, long] = [screen.width, screen.height].sort((a, b) => a - b), upright = W <= short + 1;
     const rest = apple && top === self ? Math.max(0, (upright ? long : short) - H - foot) : 0, drop = floats && upright && rest > 100 ? BAR : 0;
-    if (shape === (shape = [W, H, scale, dpr, foot, side, rest].join())) return;
+    /* An iPhone Duo's closed screen keeps a strip down its right side for the clock and Safari's buttons. A page is told it ends there, and Safari only lets it show through
+       where it runs on past its own window, so the scenery does, as wide as the strip is. The rest of the game stays where it was. */
+    const left = (upright ? short : long) - W, strip = apple && !/Macintosh|iPad/.test(agent) && top === self && left >= 40 && left <= 200 ? left : 0;
+    if (shape === (shape = [W, H, scale, dpr, foot, side, rest, strip].join())) return;
     const below = foot + (rest && rest + Math.round(long / 2));   // and enough to go on behind the keyboard, when the page moves up for it
-    app.style.height = H + below + "px"; root.classList.toggle("deep", rest > 0);
+    reach = W + strip; app.style.width = strip ? reach + "px" : ""; app.style.height = H + below + "px"; root.classList.toggle("deep", rest + strip > 0);
+    if (strip > 0 !== lens.content.includes("minimum")) lens.content = lens.content.replace(", minimum-scale=1", "") + (strip ? ", minimum-scale=1" : "");   // nobody should zoom out to see the rest of it
     tallStage = (H + drop) / scale;
     const x = (W - 390 * scale) / 2;
     for (const el of [stage, over]) { el.style.transform = `translate(${x}px, 0) scale(${scale})`; el.style.height = tallStage + "px"; }
@@ -113,7 +117,7 @@
     // on a short screen the title's stem is shorter, so the flying n stays clear of the buttons
     const shorten = Math.ceil(Math.max(0, 766 - H / scale) / 3);
     $("#logo").style.transform = `translateY(${shorten * 3}px)`;
-    Meadow.resize({ u: 3 * scale, stageLeft: x, width: W, height: H + drop, below, shorten }); toned = ""; fitPrompt();
+    Meadow.resize({ u: 3 * scale, stageLeft: x, width: reach, height: H + drop, below, shorten }); toned = ""; fitPrompt();
   }
 
   /* Behind an iPhone's clock, and anywhere else the page can't reach, the browser fills the screen with one color. It's kept the color of the sky,
@@ -731,7 +735,7 @@
     if (Meadow.landed !== landed) { landed = Meadow.landed; name(); }
     const gone = Meadow.lost, [x, y] = gone || Meadow.sway;
     label.style.transform = `translate(${x}px, ${y}px)`;
-    if (gone && x > innerWidth / scale) show(label, false);
+    if (gone && x > reach / scale) show(label, false);
     moveLetters();
     if (game.screen === "score") countdown();
     requestAnimationFrame(frame);
