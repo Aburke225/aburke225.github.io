@@ -143,7 +143,7 @@ const Words = (() => {
     return out.map(p => p.join(","));
   }
 
-  return { letters, list, learn, lookup, tidy, label, parts, suggest, sorted, resort };
+  return { letters, list, learn, lookup, tidy, label, parts, suggest, sorted, resort, everyday };
 })();
 
 if (typeof module !== "undefined") { module.exports = { Words }; globalThis.Words = Words; }

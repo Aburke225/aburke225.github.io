@@ -15,7 +15,7 @@
   /* The address always says which level is on, so copying it from the browser sends the level along too. */
   const address = () => { if (Save.live) history.replaceState(null, "", LEVEL.id); };
   function switchTo(level) { LEVEL = level; Modes.remember(level); app.dataset.level = level.id; address(); }
-  const puzzles = (level = LEVEL) => (level.id === "easy" ? PUZZLES : MORE_PUZZLES[level.id]);
+  const puzzles = (level = LEVEL) => (level.id === "easy" ? PUZZLES : MORE_PUZZLES[level.id]), puzzleOf = (level, n) => (n < Days.FIRST ? puzzles(level).find(p => p.number === n) : Days.puzzle(level.id, n));
 
   /* When things happen after you press Blow, in seconds. */
   const RESULT_AT = 3, CLUE_AT = 6;
@@ -298,11 +298,13 @@
 
   /* Puts a day's puzzle on the title's wooden sign. */
   function choose(p, day) {
-    PUZZLE = p; DAY = day; Meadow.number(p.number); $("#title .sr").textContent = `Puzzle number ${p.number}`;
+    PUZZLE = p; DAY = day; Days.words(p.number); Meadow.number(p.number); $("#title .sr").textContent = `Puzzle number ${p.number}`;
     try { day ? sessionStorage.removeItem("dandelion-testing") : sessionStorage.setItem("dandelion-testing", LEVEL.base + p.number); } catch {}
   }
   const idOf = (p = PUZZLE) => p.id ?? LEVEL.base + p.number;                 // the number its games are counted under
-  const todays = (level = LEVEL) => puzzles(level).find(p => p.number === Today.number()) ?? puzzles(level)[0];
+  const todays = (level = LEVEL) => puzzleOf(level, Today.number());
+  /* The newer days have files of their own, so a day's puzzles may still be on their way. Whatever is done with them waits until they're here. */
+  const onceHere = (n, then) => (Days.here(n) ? then() : Days.bring(n).then(then));
   /* Opens a day's dandelion where this browser left it, or on its title if it hasn't been started. */
   function turnTo(p, day, left = kept(day), from = null) {
     choose(p, day);
@@ -332,11 +334,16 @@
     const left = game.mode === "gust" ? null : kept(DAY);
     if (left?.puzzle === PUZZLE.number && far(left.game) > far(game)) turnTo(PUZZLE, DAY, left);
   }
+  let behind = null;                                     // the day a title was left open on, until the new day's clues are here
   Today.turns((now, before) => {                         // a title left open past midnight turns to the new day's, and the vault gets a new sign
-    if (game.screen === "title" && DAY === before) { choose(todays(), now); offer(); }
-    if (!sheet.hidden && $("#sheet .calendar")) page("vault");
-    catchUp();
+    if (DAY === before) behind = before;
+    onceHere(Today.number(), () => {
+      if (game.screen === "title" && DAY && DAY === behind && todays()) { choose(todays(), Today.day()); offer(); }
+      if (!sheet.hidden && $("#sheet .calendar")) page("vault");
+      catchUp();
+    });
   });
+  setInterval(() => Days.bring(Today.number(new Date(Date.now() + 6e5))), 6e4);      // tomorrow's clues are here before midnight
   document.addEventListener("visibilitychange", catchUp);
   for (const e of ["storage", "pageshow"]) addEventListener(e, catchUp);
 
@@ -354,7 +361,7 @@
     if (game.screen !== "title") return;
     Sound.wake(); Sound.play("tap");
     const left = leftOf(LEVEL);
-    if (left) return turnTo(todays(), Today.day(), left);
+    if (left) return onceHere(Today.number(), () => turnTo(todays(), Today.day(), left));
     $("#wish").classList.add("pressed");
     go("ride");
     at(0.2, () => { Sound.play("gust"); Meadow.startRide(land, LEVEL.stops[0]); });
@@ -362,7 +369,7 @@
 
   // ---------- the three levels
   /* Today's game on a level, if it has been started. */
-  function leftOf(level) { const day = Today.day(), left = level === LEVEL && DAY === day && game.screen !== "title" ? plain() : kept(day, level); return left?.puzzle === todays(level).number ? left : null; }
+  function leftOf(level) { const day = Today.day(), left = level === LEVEL && DAY === day && game.screen !== "title" ? plain() : kept(day, level); return left?.puzzle === Today.number() ? left : null; }
   /* The levels, each with what it is, or how far today's has got: side by side, or under each other in the title's drop-down. */
   const choices = (how, what) => Modes.LIST.map(l => {
     const g = leftOf(l)?.game, note = !g ? what(l) : g.screen === "score" ? `${worth(g.results, l)}/100` : `ROUND ${Math.min(g.round + 1, l.rounds)}`;
@@ -408,6 +415,7 @@
     const from = Meadow.season, was = game.screen;
     openMenu(false);
     if (level === LEVEL) return;
+    if (!todays(level)) return onceHere(Today.number(), () => pick(level));      // just after midnight
     switchTo(level);
     const all = pictures(level, was === "title" ? level.stops[0] : stopOf(level));
     if (was === "title") { choose(todays(), Today.day()); offer(); blowIn(); }
@@ -427,7 +435,7 @@
     clearTimeout(waiting);
     try { return PUZZLE.words(); } catch {
       const puzzle = PUZZLE;
-      if (document.readyState === "complete") say("oops", "The words didn’t load. Refresh the page.");
+      if (document.readyState === "complete" && Days.ready(puzzle.number)) say("oops", "The words didn’t load. Refresh the page.");
       else { say("sprout", "One moment…"); waiting = setTimeout(() => { if (PUZZLE === puzzle && game.mode === "plant") plant(typed); }, 200); }
     }
   }
@@ -495,13 +503,13 @@
      "Top 12% of players" in the top half, where ties count half. Below that "Top 93%" would read like praise, so it's "Beat 40% of players", and under a quarter just a kind word.
      Until 20 people have finished, practice players fill the empty places, so the first ones have someone to be compared with. */
   function compare(score, made, real) {
-    const fill = Math.max(0, 1 - real.players / made.length), those = test => fill * made.filter(p => test(p[1])).length;
+    const fill = Math.max(0, 1 - real.players / made.length), those = test => fill * made.filter(test).length;
     const ahead = real.better + those(s => s > score), level = real.same + those(s => s === score), all = real.players + fill * made.length;
     const top = Math.round(100 * (ahead + (level + 1) / 2) / (all + 1)), beat = Math.round(100 * (all - ahead - level) / all);
     return top <= 50 ? `Top ${Math.max(1, top)}% of players` : beat >= 25 ? `Beat ${beat}% of players` : "The wind won today";
   }
   function standing() {
-    const score = total(), made = PRACTICE[game.of ?? idOf()];
+    const score = total(), made = PUZZLE.scores ?? PRACTICE[game.of ?? idOf()]?.map(p => p[1]);
     return (game.standing ??= Save.others(score).then(real => real && made && compare(score, made, real)));
   }
 
@@ -622,6 +630,7 @@
   }
   pieces();
   menu.onclick = () => { Sound.wake(); Sound.play("tap"); openMenu(sheet.hidden); };
+  let asked = 0;                                         // counts the days picked from the vault, so only the last one opens
   sheet.onclick = e => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -629,12 +638,16 @@
     if (b.dataset.level) return pick(Modes.by(b.dataset.level));
     if (b.dataset.shelf) { shelf = Modes.by(b.dataset.shelf); page("vault"); sheet.querySelector(`[data-shelf="${shelf.id}"]`).focus({ preventScroll: true }); }
     else if (b.dataset.puzzle) {
-      const level = shown === "vault" ? shelf : LEVEL, p = puzzles(level).find(p => p.number === +b.dataset.puzzle), day = b.dataset.day ?? null, open = level === LEVEL && day && day === DAY;
+      const level = shown === "vault" ? shelf : LEVEL, n = +b.dataset.puzzle, day = b.dataset.day ?? null, open = level === LEVEL && day && day === DAY, now = game, { screen } = game, ask = ++asked;
       openMenu(false);
       if (open) return;                                                  // the day that's already open is right behind the menu
-      if (level === LEVEL) return visit(p, day);
-      switchTo(level);
-      pictures(level, stopOf(level, day)).then(() => { if (LEVEL === level) visit(p, day); });
+      onceHere(n, () => {
+        if (ask !== asked || game !== now || game.screen !== screen) return;      // something else came up while it was on its way
+        const p = puzzleOf(level, n);
+        if (level === LEVEL) return visit(p, day);
+        switchTo(level);
+        pictures(level, stopOf(level, day)).then(() => { if (LEVEL === level) visit(p, day); });
+      });
     } else if (b.dataset.wear) {
       const id = next = b.dataset.wear, note = b.querySelector("small");
       Skins.bring(id).catch(() => { if (next === id) next = null; note.textContent = "COULDN’T LOAD"; });
@@ -670,7 +683,7 @@
   planter.onmousedown = e => e.preventDefault();         // tapping Plant leaves the keyboard up, so the word can still be fixed if it isn't on the list
   blow.onclick = () => (game.mode === "done" ? finish() : gust());
   $("#share").onclick = openShare;
-  $("#again").onclick = () => { Sound.play("tap"); visit(todays(), Today.day()); };
+  $("#again").onclick = () => { Sound.play("tap"); onceHere(Today.number(), () => visit(todays(), Today.day())); };
   addEventListener("keydown", e => { if (e.key === "Escape") { if (!drop.hidden) openLevels(false); else if (!over.hidden) closeShare(); else if (!sheet.hidden) openMenu(false); } });
   /* An iPhone's keyboard covers the page instead of pushing it up, and Safari would slide the page until the text box is in the middle of what's left.
      So the game puts the cursor in the box itself, which Safari leaves alone, and moves the page only as far as the box needs to sit just above the keyboard.
@@ -749,20 +762,22 @@
   const hot = window.claude?.hot;
   hot?.snapshot(() => ({ ...plain(), day: DAY, ...((game.mode === "gust" || game.screen === "ride") && { game: null }) }));
   function start(saved) {
-    fit(); show($("header"), true);                      // nothing shows before it's in its place
     let picked = null;                                   // the private test copy stays on the puzzle you picked
     if (!Save.live) try { picked = +sessionStorage.getItem("dandelion-testing"); } catch {}
+    const n = saved?.puzzle ?? picked % 1000;
+    if (n && !Days.here(n)) return Days.bring(n).then(() => start(saved));
+    fit(); show($("header"), true);                      // nothing shows before it's in its place
     if (saved?.level) LEVEL = Modes.by(saved.level); else if (picked) LEVEL = Modes.LIST[Math.floor(picked / 1000)] ?? LEVEL;
     if (LEVEL === named) Modes.remember(LEVEL);
     app.dataset.level = LEVEL.id; address();
-    const p = puzzles().find(p => p.number === (saved?.puzzle ?? picked % 1000));
+    const p = n && puzzleOf(LEVEL, n);
     if (!p) turnTo(todays(), Today.day()); else if (saved?.game) turnTo(p, saved.day ?? null, saved); else turnTo(p, saved?.day ?? null);
     requestAnimationFrame(ms => { before = ms; frame(ms); });
     // the first stops of the other levels are small pictures in the meadow, so they're here before anyone taps
     if (Skins.worn === "meadow") setTimeout(() => { for (const { stops } of Modes.LIST) if (Places.of(stops[0])) Places.bring(stops[0]).catch(() => {}); }, 2000);
   }
   const wake = () => { if (Skins.worn !== "meadow") pieces(); hot?.ready ? hot.ready(start) : start(hot?.data); };
-  const waits = [Skins.ready, LEVEL.id === "easy" ? null : pictures(LEVEL, stopOf(LEVEL)), Skins.ready?.then(() => pictures(LEVEL, stopOf(LEVEL)))].filter(Boolean);     // asked again once the skin is on, in case it couldn't be had
+  const waits = [Days.here(Today.number()) ? null : Days.bring(Today.number()), Skins.ready, LEVEL.id === "easy" ? null : pictures(LEVEL, stopOf(LEVEL)), Skins.ready?.then(() => pictures(LEVEL, stopOf(LEVEL)))].filter(Boolean);     // asked again once the skin is on, in case it couldn't be had
   waits.length ? Promise.all(waits).then(wake) : wake();          // whoever plays in a skin, or on another level, waits for its pictures, so the meadow never flashes by
   // what was measured before its font was there is measured again
   const again = () => { fit(); fitPrompt(); if ($("#says").style.fontSize) say(...said); };

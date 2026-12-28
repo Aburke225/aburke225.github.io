@@ -3,7 +3,13 @@
 const Lend = (() => {
   const whole = (piles, topic) => once(() => { const words = Words.sorted(piles()); for (const line of WIDER[topic]?.[1] ?? []) { const [kind, list] = line.replace("!", "").split("|"); for (const name of Words.list(list)) Words.learn(words.known, name.replace("~", ""), { fate: +kind[0] }); } return words; });
   const day = (list, number) => { const p = list.find(p => p.number === number); return () => p.words(); }, { medium, hard } = MORE_PUZZLES;      // the first version of a puzzle, even if retold.js has another one for that day
-  return { FOODS: () => Foods, WEAR: whole(() => WEAR, "WEAR"), TOYS: whole(() => TOYS, "TOYS"), KITCHEN: day(hard, 2), DRINKS: day(PUZZLES, 16), ANIMALS: day(PUZZLES, 2), JOBS: day(PUZZLES, 3), SPORTS: day(PUZZLES, 5), PLANTS: day(PUZZLES, 11), INSTRUMENTS: day(PUZZLES, 19), BATHROOM: day(PUZZLES, 26), VEHICLES: day(medium, 13), PAPER: day(medium, 16), CAMPING: day(medium, 17), POCKET: day(hard, 27) };
+  const was = {}; for (const [level, list] of [["e", PUZZLES], ["m", medium], ["h", hard]]) for (const p of list) was[level + p.number] = p;
+  /* What another topic makes of a word, if it knows it and it gets past at least low and at most high clues there. "FOODS:sweet" is only the sweet ones, and "m13" what a puzzle's own words say. */
+  function look(from, typed, low, high) {
+    const [topic, tag] = from.split(":"), found = (was[topic]?.words() ?? Lend[topic]()).read(typed);
+    return found && !found.drink && (tag ? found.tags.has(tag) : found.fate === undefined || (found.fate >= low && found.fate <= high)) ? found : null;
+  }
+  return { look, FOODS: () => Foods, WEAR: whole(() => WEAR, "WEAR"), TOYS: whole(() => TOYS, "TOYS"), KITCHEN: day(hard, 2), DRINKS: day(PUZZLES, 16), ANIMALS: day(PUZZLES, 2), JOBS: day(PUZZLES, 3), SPORTS: day(PUZZLES, 5), PLANTS: day(PUZZLES, 11), INSTRUMENTS: day(PUZZLES, 19), BATHROOM: day(PUZZLES, 26), VEHICLES: day(medium, 13), PAPER: day(medium, 16), CAMPING: day(medium, 17), POCKET: day(hard, 27) };
 })();
 /* Every topic got many more words later on. They're in wider.js, which loads behind the title like the other long lists: each line there is a kind of word, with how many clues it gets past in every puzzle on the topic.
    Here they join a puzzle's own words, the first time someone plants one. */
